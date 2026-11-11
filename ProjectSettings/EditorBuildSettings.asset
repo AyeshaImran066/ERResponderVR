@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/ER_Persistent.unity
+    guid: f8a8febf08154c941a35a965045c1fb8
+  - enabled: 1
+    path: Assets/Scenes/ER_TriageBay.unity
+    guid: 362033c8e46a76247bde6ad7f6c0a308
+  - enabled: 1
+    path: Assets/Scenes/ER_Corridor.unity
+    guid: c1cc77c59b9278046870d996c256771e
+  - enabled: 1
+    path: Assets/Scenes/ER_TraumaBay.unity
+    guid: df686bff5609be84081b8185ac24888d
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: f2fffb86b1d7efe4fbe6fcac283be2aa, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: a82a6d2429423a84db4eec0d566a2482, type: 2}
+  m_UseUCBPForAssetBundles: 0
