@@ -36,8 +36,25 @@ namespace ERResponder.Instruments
 
         public string readingLabel => "Heart and lungs";
 
-        public string readingValue =>
-            m_Patient != null ? $"{m_Patient.heartNote}; lungs {m_Patient.lungNote}" : "heard";
+        public string readingValue
+        {
+            get
+            {
+                // Asked for at the moment of the snap, before Update has run, so look the patient up here too.
+                var patient = m_Patient ?? FindPatient();
+                return patient != null ? $"{patient.heartNote}; lungs {patient.lungNote}" : "heard";
+            }
+        }
+
+        /// <summary>The patient whose chest socket currently holds the chest piece, or null.</summary>
+        IAuscultationSource FindPatient()
+        {
+            if (m_Instrument == null) m_Instrument = GetComponent<Instrument>();
+            var grab = m_Instrument != null ? m_Instrument.grabInteractable : null;
+            if (grab == null) return null;
+            var socket = grab.interactorsSelecting.OfType<InstrumentSocket>().FirstOrDefault();
+            return socket != null ? socket.GetComponentInParent<IAuscultationSource>() : null;
+        }
 
         void Awake()
         {
@@ -59,7 +76,7 @@ namespace ERResponder.Instruments
         {
             bool onPatient = m_Instrument != null && m_Instrument.isInSocket;
             if (onPatient && !m_Listening) Begin();
-            else if (!onPatient && m_Listening) m_Listening = false;
+            else if (!onPatient && m_Listening) { m_Listening = false; m_Patient = null; }
 
             Fade(m_HeartSource, m_Listening ? m_HeartVolume : 0f);
             Fade(m_LungSource, m_Listening ? m_LungVolume : 0f);
@@ -68,8 +85,7 @@ namespace ERResponder.Instruments
         void Begin()
         {
             m_Listening = true;
-            var socket = m_Instrument.grabInteractable.interactorsSelecting.OfType<InstrumentSocket>().FirstOrDefault();
-            m_Patient = socket != null ? socket.GetComponentInParent<IAuscultationSource>() : null;
+            m_Patient = FindPatient();
 
             Play(m_HeartSource, m_Patient?.heartClip != null ? m_Patient.heartClip : m_DefaultHeartClip);
             Play(m_LungSource, m_Patient?.lungClip != null ? m_Patient.lungClip : m_DefaultLungClip);
