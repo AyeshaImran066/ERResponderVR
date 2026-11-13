@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -42,6 +43,24 @@ namespace ERResponder.Instruments
             grabInteractable != null && grabInteractable.isSelected &&
             grabInteractable.interactorsSelecting.Any(i => i is XRSocketInteractor);
 
+        /// <summary>The hand that held this instrument most recently, so feedback can reach it after release.</summary>
+        public XRBaseInputInteractor lastHand { get; private set; }
+
         void Awake() => m_Grab = GetComponent<XRGrabInteractable>();
+
+        void OnEnable()
+        {
+            if (grabInteractable != null) grabInteractable.selectEntered.AddListener(OnSelectEntered);
+        }
+
+        void OnDisable()
+        {
+            if (m_Grab != null) m_Grab.selectEntered.RemoveListener(OnSelectEntered);
+        }
+
+        void OnSelectEntered(SelectEnterEventArgs args)
+        {
+            if (args.interactorObject is XRBaseInputInteractor hand) lastHand = hand;
+        }
     }
 }
