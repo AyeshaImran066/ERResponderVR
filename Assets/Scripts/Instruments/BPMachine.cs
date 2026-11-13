@@ -93,6 +93,9 @@ namespace ERResponder.Instruments
         public Instrument cuff { get => m_Cuff; set => m_Cuff = value; }
         public Transform needle { get => m_Needle; set => m_Needle = value; }
         public Transform bulbVisual { get => m_BulbVisual; set => m_BulbVisual = value; }
+        public AudioSource audioSource { get => m_Audio; set => m_Audio = value; }
+        public AudioClip pumpClip { get => m_PumpClip; set => m_PumpClip = value; }
+        public AudioClip readingClip { get => m_ReadingClip; set => m_ReadingClip = value; }
 
         int targetSystolic => m_Source?.systolicMmHg ?? m_FallbackSystolic;
         int targetDiastolic => m_Source?.diastolicMmHg ?? m_FallbackDiastolic;

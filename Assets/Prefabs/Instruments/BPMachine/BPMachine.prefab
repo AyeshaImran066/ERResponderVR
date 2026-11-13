@@ -90,37 +90,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &923889075073037481
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3281801921901521874}
-  m_Layer: 0
-  m_Name: TubePort
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3281801921901521874
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 923889075073037481}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.05, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4404715720621665418}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1613677552197231287
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,7 +417,7 @@ Transform:
   m_Children:
   - {fileID: 3841011216033911208}
   - {fileID: 4222439255042941888}
-  - {fileID: 3281801921901521874}
+  - {fileID: 2120863465885952704}
   m_Father: {fileID: 7150830235465088731}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &8283370989906316402
@@ -932,7 +901,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Instruments.TubeLink
   m_From: {fileID: 2790370122439120086}
-  m_To: {fileID: 3281801921901521874}
+  m_To: {fileID: 2120863465885952704}
   m_Sag: 0.05
   m_Segments: 12
 --- !u!1 &5831948915432168824
@@ -1036,6 +1005,7 @@ GameObject:
   - component: {fileID: 7150830235465088731}
   - component: {fileID: 7706224125041396149}
   - component: {fileID: 3011724517526211257}
+  - component: {fileID: 3659642857357615441}
   m_Layer: 0
   m_Name: BPMachine
   m_TagString: Untagged
@@ -1088,9 +1058,9 @@ MonoBehaviour:
   m_RequiredHeadroomMmHg: 20
   m_FallbackSystolic: 122
   m_FallbackDiastolic: 78
-  m_Audio: {fileID: 0}
-  m_PumpClip: {fileID: 0}
-  m_ReadingClip: {fileID: 0}
+  m_Audio: {fileID: 3011724517526211257}
+  m_PumpClip: {fileID: 8300000, guid: c8de2b4083a769c4e85fe878a8182f94, type: 3}
+  m_ReadingClip: {fileID: 8300000, guid: 15ef0425ad3b353469a4cf50a30f89c9, type: 3}
   onPressureChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -1200,6 +1170,21 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &3659642857357615441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6704380549212576185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1d1e176cc0e06f458951983565198b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Instruments.BPMachineFeedback
+  m_Bulb: {fileID: 6403884179109362190}
+  m_Audio: {fileID: 3011724517526211257}
+  m_WrongClip: {fileID: 8300000, guid: 628473fda01556a4194e860c35cf6a47, type: 3}
 --- !u!1 &7215700564637095107
 GameObject:
   m_ObjectHideFlags: 0
@@ -1560,3 +1545,34 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8329577094964486260
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2120863465885952704}
+  m_Layer: 0
+  m_Name: TubePort
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2120863465885952704
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8329577094964486260}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.05, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4404715720621665418}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
