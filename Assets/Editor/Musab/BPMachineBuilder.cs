@@ -31,6 +31,7 @@ public static class BPMachineBuilder
     {
         Directory.CreateDirectory(PrefabDir);
         var root = CreateBPMachine();
+        RunPrefabSteps(root);
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         int tris = CountTriangles(root);
         Object.DestroyImmediate(root);
@@ -52,6 +53,7 @@ public static class BPMachineBuilder
         BuildRoom();
         var sockets = BuildPatient();
         BuildTrolleyAndInstruments();
+        RunSceneSteps();
 
         Directory.CreateDirectory(Path.GetDirectoryName(TestScenePath));
         EditorSceneManager.SaveScene(scene, TestScenePath);
@@ -65,6 +67,27 @@ public static class BPMachineBuilder
     {
         BuildPrefab();
         BuildTestScene();
+    }
+
+    /// <summary>
+    /// Lets later features (feedback, bedside UI, stethoscope, tutorial) add themselves to
+    /// Test_Musab without this file knowing about them: any static editor method marked
+    /// [MusabTestSceneStep] runs here, lowest order first.
+    /// </summary>
+    static void RunSceneSteps()
+    {
+        var steps = TypeCache.GetMethodsWithAttribute<MusabTestSceneStepAttribute>()
+            .Where(m => m.IsStatic && m.GetParameters().Length == 0)
+            .OrderBy(m => ((MusabTestSceneStepAttribute)m.GetCustomAttributes(typeof(MusabTestSceneStepAttribute), false)[0]).order);
+        foreach (var step in steps) step.Invoke(null, null);
+    }
+
+    /// <summary>Same idea for the prefab: static editor methods marked [MusabBPMachineStep] receive the BP machine root before it is saved.</summary>
+    static void RunPrefabSteps(GameObject root)
+    {
+        var steps = TypeCache.GetMethodsWithAttribute<MusabBPMachineStepAttribute>()
+            .Where(m => m.IsStatic && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(GameObject));
+        foreach (var step in steps) step.Invoke(null, new object[] { root });
     }
 
     // ---------------------------------------------------------------- BP machine
@@ -234,7 +257,7 @@ public static class BPMachineBuilder
 
         var floorMat = Mat("TestFloorGrey", new Color(0.55f, 0.57f, 0.60f), 0.15f);
         var floor = Shape(PrimitiveType.Cube, "Floor", room.transform,
-            new Vector3(0f, -0.05f, 0f), new Vector3(6f, 0.1f, 6f), floorMat);
+            new Vector3(0f, -0.05f, 0f), new Vector3(6f, 0.1f, 6f), floorMat, true);
         GameObjectUtility.SetStaticEditorFlags(floor, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
     }
 
@@ -246,8 +269,8 @@ public static class BPMachineBuilder
         var frame = Mat("TestBedFrame", new Color(0.35f, 0.37f, 0.40f), 0.45f);
 
         var bed = new GameObject("Bed");
-        Shape(PrimitiveType.Cube, "Frame", bed.transform, new Vector3(0f, 0.30f, 0f), new Vector3(0.90f, 0.56f, 2.00f), frame);
-        Shape(PrimitiveType.Cube, "Mattress", bed.transform, new Vector3(0f, 0.60f, 0f), new Vector3(0.88f, 0.10f, 1.98f), linen);
+        Shape(PrimitiveType.Cube, "Frame", bed.transform, new Vector3(0f, 0.30f, 0f), new Vector3(0.90f, 0.56f, 2.00f), frame, true);
+        Shape(PrimitiveType.Cube, "Mattress", bed.transform, new Vector3(0f, 0.60f, 0f), new Vector3(0.88f, 0.10f, 1.98f), linen, true);
 
         var patient = new GameObject("Patient");
         Shape(PrimitiveType.Cube, "Torso", patient.transform, new Vector3(0f, 0.75f, -0.15f), new Vector3(0.44f, 0.22f, 0.74f), linen);
@@ -295,15 +318,15 @@ public static class BPMachineBuilder
         var amber = Mat("TestPlasticAmber", new Color(0.92f, 0.62f, 0.18f), 0.35f);
 
         var trolley = new GameObject("Trolley");
-        Shape(PrimitiveType.Cube, "Top", trolley.transform, new Vector3(0.86f, 0.74f, 0.20f), new Vector3(0.52f, 0.04f, 0.42f), steel);
-        Shape(PrimitiveType.Cube, "Leg", trolley.transform, new Vector3(0.86f, 0.36f, 0.20f), new Vector3(0.08f, 0.72f, 0.08f), steel);
-        Shape(PrimitiveType.Cube, "Base", trolley.transform, new Vector3(0.86f, 0.03f, 0.20f), new Vector3(0.40f, 0.06f, 0.34f), steel);
+        Shape(PrimitiveType.Cube, "Top", trolley.transform, new Vector3(0.86f, 0.74f, 0.20f), new Vector3(0.52f, 0.04f, 0.42f), steel, true);
+        Shape(PrimitiveType.Cube, "Leg", trolley.transform, new Vector3(0.86f, 0.36f, 0.20f), new Vector3(0.08f, 0.72f, 0.08f), steel, true);
+        Shape(PrimitiveType.Cube, "Base", trolley.transform, new Vector3(0.86f, 0.03f, 0.20f), new Vector3(0.40f, 0.06f, 0.34f), steel, true);
 
         var bpPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (bpPrefab != null)
         {
             var bp = (GameObject)PrefabUtility.InstantiatePrefab(bpPrefab);
-            bp.transform.position = new Vector3(0.80f, 0.84f, 0.20f);
+            bp.transform.position = new Vector3(0.80f, 0.93f, 0.20f);
         }
 
         // Placeholder instruments: the oximeter belongs in the fingertip socket, the penlight in
@@ -339,8 +362,8 @@ public static class BPMachineBuilder
         grab.useDynamicAttach = true;
     }
 
-    /// <summary>Primitive with no collider (colliders are added explicitly where they are wanted).</summary>
-    static GameObject Shape(PrimitiveType type, string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+    /// <summary>Primitive with no collider unless <paramref name="solid"/> is set (furniture and the floor are solid).</summary>
+    static GameObject Shape(PrimitiveType type, string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, bool solid = false)
     {
         var go = GameObject.CreatePrimitive(type);
         go.name = name;
@@ -349,7 +372,7 @@ public static class BPMachineBuilder
         go.transform.localScale = scale;
 
         var col = go.GetComponent<Collider>();
-        if (col != null) Object.DestroyImmediate(col);
+        if (col != null && !solid) Object.DestroyImmediate(col);
 
         var r = go.GetComponent<Renderer>();
         r.sharedMaterial = mat;
@@ -383,3 +406,15 @@ public static class BPMachineBuilder
         return total;
     }
 }
+
+/// <summary>Marks a static, parameterless editor method that adds content to Test_Musab when it is rebuilt.</summary>
+[System.AttributeUsage(System.AttributeTargets.Method)]
+public sealed class MusabTestSceneStepAttribute : System.Attribute
+{
+    public readonly int order;
+    public MusabTestSceneStepAttribute(int order = 0) { this.order = order; }
+}
+
+/// <summary>Marks a static editor method taking the BP machine root GameObject; it runs before the prefab is saved.</summary>
+[System.AttributeUsage(System.AttributeTargets.Method)]
+public sealed class MusabBPMachineStepAttribute : System.Attribute { }
