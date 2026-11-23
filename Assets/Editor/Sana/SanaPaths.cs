@@ -1,0 +1,101 @@
+// Paths, ownership guard and room layout for Sana's Trauma Bay builders.
+// Everything the Sana builders write goes through SanaPaths.AssertOwned, so a typo can never
+// overwrite Ayesha's, Maheen's or Musab's files.
+using System;
+using System.Linq;
+using UnityEngine;
+
+public static class SanaPaths
+{
+    // ------------------------------------------------------------ Sana's files (written by the builders)
+    public const string ModelDir = "Assets/Models/TraumaBay";             // FBX from Tools/Blender/Sana (read only here)
+    public const string MaterialDir = "Assets/Materials/TraumaBay";
+    public const string EnvironmentPrefabDir = "Assets/Prefabs/Environment/TraumaBay";
+    public const string InstrumentPrefabRoot = "Assets/Prefabs/Instruments";
+    public const string TraumaBayScene = "Assets/Scenes/ER_TraumaBay.unity";
+    public const string TestScene = "Assets/Scenes/Test/Test_Sana.unity";
+
+    /// <summary>GUID of ER_TraumaBay.unity as committed on main. Build Settings refer to the scene by this GUID.</summary>
+    public const string TraumaBaySceneGuid = "df686bff5609be84081b8185ac24888d";
+
+    /// <summary>Plain-text build report (the Logs folder is git-ignored).</summary>
+    public const string ReportPath = "Logs/SanaBuildReport.txt";
+
+    public static readonly string[] InstrumentNames = { "Forceps", "CottonBall", "Gloves", "Bandage" };
+    public static readonly string[] EnvironmentNames = { "HospitalBed", "MedicalTrolley", "WasteBin", "PyodineBowl" };
+
+    public static string Model(string name) => $"{ModelDir}/{name}.fbx";
+    public static string InstrumentPrefab(string name) => $"{InstrumentPrefabRoot}/{name}/{name}.prefab";
+    public static string EnvironmentPrefab(string name) => $"{EnvironmentPrefabDir}/{name}.prefab";
+    public static string Material(string name) => $"{MaterialDir}/{name}.mat";
+
+    // ------------------------------------------------------------ shared assets (read only, never written)
+    const string XRI = "Assets/Samples/XR Interaction Toolkit/3.3.2";
+    public const string RigOriginPrefab = XRI + "/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+    public const string SimulatorPrefab = XRI + "/XR Device Simulator/XR Device Simulator.prefab";
+    public const string LeftHandPrefab = "Assets/Prefabs/Rig/Left Virtual Hand.prefab";
+    public const string RightHandPrefab = "Assets/Prefabs/Rig/Right Virtual Hand.prefab";
+
+    /// <summary>Throws unless <paramref name="assetPath"/> is one of Sana's own files or folders.</summary>
+    public static void AssertOwned(string assetPath)
+    {
+        string p = assetPath.Replace('\\', '/');
+        bool owned =
+            p.StartsWith(MaterialDir + "/") ||
+            p.StartsWith(EnvironmentPrefabDir + "/") ||
+            InstrumentNames.Any(n => p.StartsWith($"{InstrumentPrefabRoot}/{n}/")) ||
+            p == TraumaBayScene ||
+            p == TestScene;
+        if (!owned)
+            throw new InvalidOperationException(
+                $"[Sana] Refusing to write '{assetPath}': it is outside Sana's Trauma Bay folders.");
+    }
+}
+
+/// <summary>
+/// Where things go in the Trauma Bay. All positions are room-local (metres), relative to TraumaBay_Root.
+/// The room's door faces -Z, towards the corridor.
+/// </summary>
+public static class TraumaBayLayout
+{
+    // PROVISIONAL: (0, 0, 6) is a placeholder until Maheen confirms the shared world layout of
+    // ER_TriageBay, ER_Corridor and ER_TraumaBay. Change only these two values, then run
+    // Tools > ER Responder > Sana > 3. Build ER_TraumaBay Scene. Nothing else depends on them.
+    public static readonly Vector3 RoomOrigin = new Vector3(0f, 0f, 6f);
+    public const float RoomYaw = 0f;
+
+    // Room shell (inner size)
+    public const float RoomWidthX = 4.0f;
+    public const float RoomDepthZ = 4.0f;
+    public const float WallHeight = 2.6f;
+    public const float WallThickness = 0.1f;
+    public const float DoorWidth = 1.2f;
+    public const float DoorHeight = 2.1f;
+
+    // Furniture (pivots are at floor level)
+    public static readonly Vector3 BedPosition = new Vector3(0f, 0f, 0.6f);      // head of the bed towards +Z
+    public const float BedYaw = 0f;
+    public static readonly Vector3 TrolleyPosition = new Vector3(1.05f, 0f, -0.20f);
+    public const float TrolleyYaw = 0f;
+    public static readonly Vector3 BinPosition = new Vector3(1.05f, 0f, 1.30f);
+    public const float BinYaw = -90f;                                           // pedal faces the work area
+
+    /// <summary>Where the user stands to treat the patient, facing the bed (-X).</summary>
+    public static readonly Vector3 StandPoint = new Vector3(0.75f, 0f, 0.55f);
+    public const float StandYaw = -90f;
+
+    // Heights (metres)
+    public const float BedMattressTop = 0.80f;   // README: beds about 0.8 m
+    public const float TrolleyTop = 0.85f;
+
+    // Items on the trolley, trolley-local; y is added to TrolleyTop.
+    public static readonly Vector3 BowlOnTrolley = new Vector3(-0.11f, 0f, 0.17f);
+    public static readonly Vector3 ForcepsOnTrolley = new Vector3(0.10f, 0f, 0.07f);
+    public static readonly Vector3 BandageOnTrolley = new Vector3(-0.11f, 0f, -0.03f);
+    public static readonly Vector3 GlovesOnTrolley = new Vector3(0.0f, 0f, -0.20f);
+    public const float GlovesYawOnTrolley = 90f;
+    public static readonly Vector3[] CottonOnTrolley =
+    {
+        new Vector3(0.09f, 0f, -0.04f), new Vector3(0.13f, 0f, -0.07f), new Vector3(0.08f, 0f, -0.09f),
+    };
+}

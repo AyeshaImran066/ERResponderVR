@@ -1,0 +1,200 @@
+// Builds the Trauma Bay furniture prefabs in Assets/Prefabs/Environment/TraumaBay:
+//   HospitalBed, MedicalTrolley  - blockout from Unity primitives (well under 5,000 tris)
+//   WasteBin, PyodineBowl        - Blender FBX from Assets/Models/TraumaBay
+// All four are static scenery with simple box colliders. The bin and the bowl also get an empty
+// trigger zone (DisposalZone, DipZone) ready for the Week 2 cotton interactions; no scripts are attached.
+// Menu: Tools > ER Responder > Sana > 1. Build Environment Prefabs
+using UnityEditor;
+using UnityEngine;
+using M = SanaBuildUtil.Mats;
+
+public static class TraumaBayPropsBuilder
+{
+    [MenuItem("Tools/ER Responder/Sana/1. Build Environment Prefabs", priority = 1)]
+    static void BuildMenu()
+    {
+        var report = new SanaReport("Build environment prefabs");
+        BuildAll(report);
+        report.Finish();
+    }
+
+    public static void BuildAll(SanaReport report)
+    {
+        report.Section("Build environment prefabs");
+        SanaBuildUtil.SavePrefab(BuildBed(), SanaPaths.EnvironmentPrefab("HospitalBed"), report);
+        SanaBuildUtil.SavePrefab(BuildTrolley(), SanaPaths.EnvironmentPrefab("MedicalTrolley"), report);
+
+        var bin = BuildWasteBin(report);
+        if (bin != null) SanaBuildUtil.SavePrefab(bin, SanaPaths.EnvironmentPrefab("WasteBin"), report);
+        var bowl = BuildPyodineBowl(report);
+        if (bowl != null) SanaBuildUtil.SavePrefab(bowl, SanaPaths.EnvironmentPrefab("PyodineBowl"), report);
+
+        AssetDatabase.SaveAssets();
+        Validate(report);
+    }
+
+    // ------------------------------------------------------------ hospital bed (head towards +Z)
+
+    static GameObject BuildBed()
+    {
+        var root = new GameObject("HospitalBed");
+        var t = root.transform;
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Deck", t, new Vector3(0f, 0.62f, 0f), new Vector3(0.92f, 0.08f, 2.02f), M.BedFrame);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Mattress", t, new Vector3(0f, 0.73f, 0f), new Vector3(0.88f, 0.14f, 1.96f), M.Mattress);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Sheet", t, new Vector3(0f, 0.805f, -0.18f), new Vector3(0.89f, 0.01f, 1.50f), M.Linen);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Pillow", t, new Vector3(0f, 0.845f, 0.76f), new Vector3(0.55f, 0.09f, 0.34f), M.Linen);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Headboard", t, new Vector3(0f, 0.86f, 1.03f), new Vector3(0.94f, 0.48f, 0.04f), M.BedFrame);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Footboard", t, new Vector3(0f, 0.79f, -1.03f), new Vector3(0.94f, 0.34f, 0.04f), M.BedFrame);
+
+        var wheelRot = Quaternion.Euler(0f, 0f, 90f);
+        foreach (var x in new[] { -0.40f, 0.40f })
+        foreach (var z in new[] { -0.92f, 0.92f })
+        {
+            SanaBuildUtil.Shape(PrimitiveType.Cube, "Leg", t, new Vector3(x, 0.33f, z), new Vector3(0.06f, 0.48f, 0.06f), M.BedFrame);
+            SanaBuildUtil.Shape(PrimitiveType.Cylinder, "Wheel", t, new Vector3(x, 0.05f, z), new Vector3(0.10f, 0.02f, 0.10f), M.Rubber, false, wheelRot);
+        }
+
+        // One solid box for the body of the bed and one for the headboard.
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.40f, 0f), new Vector3(0.94f, 0.80f, 2.02f));
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.86f, 1.03f), new Vector3(0.94f, 0.48f, 0.04f));
+        SanaBuildUtil.SetStatic(root);
+        return root;
+    }
+
+    // ------------------------------------------------------------ dressing trolley (long side along Z)
+
+    static GameObject BuildTrolley()
+    {
+        var root = new GameObject("MedicalTrolley");
+        var t = root.transform;
+        float top = TraumaBayLayout.TrolleyTop;
+        // Tray, lips and shelf are solid so instruments rest on them and cannot roll off.
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Tray", t, new Vector3(0f, top - 0.015f, 0f), new Vector3(0.45f, 0.03f, 0.60f), M.TrolleySteel, true);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "LipFront", t, new Vector3(0f, top + 0.015f, -0.295f), new Vector3(0.45f, 0.03f, 0.01f), M.TrolleySteel, true);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "LipBack", t, new Vector3(0f, top + 0.015f, 0.295f), new Vector3(0.45f, 0.03f, 0.01f), M.TrolleySteel, true);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "LipLeft", t, new Vector3(-0.22f, top + 0.015f, 0f), new Vector3(0.01f, 0.03f, 0.60f), M.TrolleySteel, true);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "LipRight", t, new Vector3(0.22f, top + 0.015f, 0f), new Vector3(0.01f, 0.03f, 0.60f), M.TrolleySteel, true);
+        SanaBuildUtil.Shape(PrimitiveType.Cube, "Shelf", t, new Vector3(0f, 0.30f, 0f), new Vector3(0.45f, 0.02f, 0.60f), M.TrolleySteel, true);
+
+        var axisX = Quaternion.Euler(0f, 0f, 90f);
+        foreach (var x in new[] { -0.205f, 0.205f })
+        foreach (var z in new[] { -0.28f, 0.28f })
+        {
+            SanaBuildUtil.Shape(PrimitiveType.Cube, "Leg", t, new Vector3(x, 0.46f, z), new Vector3(0.025f, 0.76f, 0.025f), M.TrolleySteel);
+            SanaBuildUtil.Shape(PrimitiveType.Cylinder, "Wheel", t, new Vector3(x, 0.04f, z), new Vector3(0.08f, 0.015f, 0.08f), M.Rubber, false, axisX);
+        }
+        foreach (var x in new[] { -0.18f, 0.18f })
+            SanaBuildUtil.Shape(PrimitiveType.Cube, "HandlePost", t, new Vector3(x, top + 0.05f, -0.31f), new Vector3(0.015f, 0.10f, 0.015f), M.TrolleySteel);
+        SanaBuildUtil.Shape(PrimitiveType.Cylinder, "HandleBar", t, new Vector3(0f, top + 0.10f, -0.31f), new Vector3(0.02f, 0.19f, 0.02f), M.TrolleySteel, false, axisX);
+
+        SanaBuildUtil.SetStatic(root);
+        return root;
+    }
+
+    // ------------------------------------------------------------ FBX props
+
+    static GameObject BuildWasteBin(SanaReport report)
+    {
+        var root = new GameObject("WasteBin");
+        var model = SanaBuildUtil.AddModel(root, "WasteBin", report, M.BinYellow, ("Bin_Pedal", M.BinPedal));
+        if (model == null) { Object.DestroyImmediate(root); return null; }
+
+        // AddModel centres on the whole model, but the pedal sticks out at the front. Centre on the bin
+        // body instead so the round body lines up with the wall colliders below.
+        var body = SanaBuildUtil.FindDeep(model.transform, "Bin_Body");
+        if (body != null)
+        {
+            var bodyBounds = SanaBuildUtil.LocalBounds(body);
+            var centre = root.transform.InverseTransformPoint(body.TransformPoint(bodyBounds.center));
+            model.transform.localPosition -= new Vector3(centre.x, 0f, centre.z);
+        }
+        else report.Warn("WasteBin: Bin_Body not found in WasteBin.fbx; bin centred on the whole model");
+
+        // Open-topped bin: a floor and four walls, so a dropped cotton ball falls inside.
+        const float h = 0.425f, half = 0.135f, wall = 0.02f;
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.015f, 0f), new Vector3(0.27f, 0.03f, 0.27f));
+        SanaBuildUtil.Box(root, new Vector3(half, h / 2f, 0f), new Vector3(wall, h, 0.29f));
+        SanaBuildUtil.Box(root, new Vector3(-half, h / 2f, 0f), new Vector3(wall, h, 0.29f));
+        SanaBuildUtil.Box(root, new Vector3(0f, h / 2f, half), new Vector3(0.29f, h, wall));
+        SanaBuildUtil.Box(root, new Vector3(0f, h / 2f, -half), new Vector3(0.29f, h, wall));
+
+        AddTriggerZone(root, "DisposalZone", SanaBuildUtil.FindDeep(model.transform, "DisposalPoint"),
+            new Vector3(0f, 0.25f, 0f), new Vector3(0.22f, 0.30f, 0.22f), report);
+        SanaBuildUtil.SetStatic(root);
+        return root;
+    }
+
+    static GameObject BuildPyodineBowl(SanaReport report)
+    {
+        var root = new GameObject("PyodineBowl");
+        var model = SanaBuildUtil.AddModel(root, "PyodineBowl", report, M.Steel, ("Bowl_Liquid", M.Pyodine));
+        if (model == null) { Object.DestroyImmediate(root); return null; }
+
+        // Solid up to the liquid surface, so a cotton ball pressed into the bowl stops at the pyodine.
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.015f, 0f), new Vector3(0.12f, 0.03f, 0.12f));
+        AddTriggerZone(root, "DipZone", SanaBuildUtil.FindDeep(model.transform, "DipPoint"),
+            new Vector3(0f, 0.035f, 0f), new Vector3(0.10f, 0.02f, 0.10f), report);
+        SanaBuildUtil.SetStatic(root);
+        return root;
+    }
+
+    /// <summary>Empty trigger volume centred on a Blender empty (or a fallback position) for later interactions.</summary>
+    static void AddTriggerZone(GameObject root, string name, Transform marker, Vector3 fallback, Vector3 size, SanaReport report)
+    {
+        var zone = SanaBuildUtil.Group(name, root.transform);
+        if (marker != null)
+            zone.transform.localPosition = root.transform.InverseTransformPoint(marker.position);
+        else
+        {
+            zone.transform.localPosition = fallback;
+            report.Warn($"{root.name}: marker for {name} not found in the FBX; used a fallback position");
+        }
+        SanaBuildUtil.Box(zone, Vector3.zero, size, trigger: true);
+    }
+
+    // ------------------------------------------------------------ validation
+
+    public static void Validate(SanaReport report)
+    {
+        report.Section("Environment prefabs (Assets/Prefabs/Environment/TraumaBay)");
+        int budget = SanaBuildUtil.FurnitureTriangleBudget;
+
+        var bed = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("HospitalBed"), budget, report);
+        if (bed != null)
+        {
+            var mattress = SanaBuildUtil.FindDeep(bed.transform, "Mattress");
+            float top = mattress != null ? mattress.localPosition.y + mattress.localScale.y / 2f : -1f;
+            report.Check(Mathf.Abs(top - TraumaBayLayout.BedMattressTop) < 0.02f, $"HospitalBed: mattress top at {top:0.00} m (about 0.8 m)");
+            CheckSolid(bed, report);
+        }
+
+        var trolley = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("MedicalTrolley"), budget, report);
+        if (trolley != null)
+        {
+            var tray = SanaBuildUtil.FindDeep(trolley.transform, "Tray");
+            float top = tray != null ? tray.localPosition.y + tray.localScale.y / 2f : -1f;
+            report.Check(Mathf.Abs(top - TraumaBayLayout.TrolleyTop) < 0.005f, $"MedicalTrolley: tray top at {top:0.000} m");
+            CheckSolid(trolley, report);
+        }
+
+        var bin = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("WasteBin"), budget, report);
+        if (bin != null) { CheckSolid(bin, report); CheckTrigger(bin, "DisposalZone", report); }
+
+        var bowl = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("PyodineBowl"), SanaBuildUtil.InstrumentTriangleBudget, report);
+        if (bowl != null) { CheckSolid(bowl, report); CheckTrigger(bowl, "DipZone", report); }
+    }
+
+    static void CheckSolid(GameObject prefab, SanaReport report)
+    {
+        bool solid = false;
+        foreach (var c in prefab.GetComponentsInChildren<Collider>(true)) solid |= !c.isTrigger;
+        report.Check(solid, $"{prefab.name}: has a solid collider");
+    }
+
+    static void CheckTrigger(GameObject prefab, string zone, SanaReport report)
+    {
+        var t = SanaBuildUtil.FindDeep(prefab.transform, zone);
+        var c = t != null ? t.GetComponent<BoxCollider>() : null;
+        report.Check(c != null && c.isTrigger, $"{prefab.name}: has trigger zone {zone}");
+    }
+}
