@@ -1,6 +1,6 @@
-// One-click build and validation for Sana's Week 1 Trauma Bay work.
+// One-click build and validation for Sana's Trauma Bay work (Week 1 assets + Week 2 interactions).
 //
-// In the Editor:  Tools > ER Responder > Sana > 0. Build All (Trauma Bay Week 1)
+// In the Editor:  Tools > ER Responder > Sana > 0. Build All (Trauma Bay)
 //                 Tools > ER Responder > Sana > Validate Only (no rebuild)
 // From the command line (Unity 6000.3.24f1 only, with the project closed in the Editor):
 //   Unity.exe -batchmode -projectPath <repo> -executeMethod SanaBuildAll.BuildAllBatch -logFile Logs/SanaBatch.log -quit
@@ -13,7 +13,7 @@ using UnityEngine;
 
 public static class SanaBuildAll
 {
-    [MenuItem("Tools/ER Responder/Sana/0. Build All (Trauma Bay Week 1)", priority = 0)]
+    [MenuItem("Tools/ER Responder/Sana/0. Build All (Trauma Bay)", priority = 0)]
     public static void BuildAllMenu() => Run();
 
     [MenuItem("Tools/ER Responder/Sana/Validate Only (no rebuild)", priority = 20)]
@@ -45,7 +45,7 @@ public static class SanaBuildAll
 
     public static bool Run()
     {
-        var report = new SanaReport("Build All (Trauma Bay Week 1)");
+        var report = new SanaReport("Build All (Trauma Bay)");
         try
         {
             SanaModelImportSettings.Validate(report);

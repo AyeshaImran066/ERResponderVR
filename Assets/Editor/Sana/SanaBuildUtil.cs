@@ -113,6 +113,33 @@ public static class SanaBuildUtil
         public static Material Pyodine => Mat("PyodineLiquid", new Color(0.42f, 0.16f, 0.06f), 0.85f);
         public static Material BinYellow => Mat("ClinicalWasteYellow", new Color(0.95f, 0.78f, 0.12f), 0.35f);
         public static Material BinPedal => Mat("BinPedalGrey", new Color(0.22f, 0.23f, 0.25f), 0.30f);
+
+        // Week 2 interaction states
+        public static Material CottonPyodine => Mat("CottonPyodine", new Color(0.62f, 0.30f, 0.10f), 0.35f);
+        public static Material CottonUsed => Mat("CottonUsed", new Color(0.50f, 0.27f, 0.17f), 0.20f);
+        public static Material WoundRaw => Mat("WoundRaw", new Color(0.55f, 0.08f, 0.07f), 0.55f);
+        public static Material WoundCleaned => Mat("WoundCleaned", new Color(0.72f, 0.36f, 0.20f), 0.40f);
+        public static Material WoundMarker => Mat("WoundMarker", new Color(0.62f, 0.64f, 0.67f), 0.20f);
+    }
+
+    // ------------------------------------------------------------ audio (read only: Musab's shared clips)
+
+    /// <summary>Loads a shared clip, or null with a warning (feedback then works without sound).</summary>
+    public static AudioClip Clip(string path, SanaReport report)
+    {
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        if (clip == null) report.Warn($"Audio clip not found: {path} (feedback will be silent)");
+        return clip;
+    }
+
+    /// <summary>A quiet, positional one-shot source, the same settings as the team's socket sounds.</summary>
+    public static AudioSource AddAudio(GameObject go)
+    {
+        var a = go.AddComponent<AudioSource>();
+        a.playOnAwake = false;
+        a.spatialBlend = 1f;
+        a.maxDistance = 6f;
+        return a;
     }
 
     // ------------------------------------------------------------ objects

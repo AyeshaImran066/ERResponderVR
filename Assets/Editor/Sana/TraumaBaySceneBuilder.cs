@@ -2,8 +2,8 @@
 // It opens the committed scene (it never creates a new one), so the scene file and its .meta GUID
 // stay the same and Build Settings keep working. It only replaces the groups it generated itself:
 //   TraumaBay_Root/Environment/Blockout, Props/Furniture, Props/TrolleyItems, Lighting/RoomLights,
-//   Lighting/LightProbes
-// Anything else, including TraumaBay_Root/Patients, is left alone.
+//   Lighting/LightProbes, Patients/Wound (Week 2: the WoundSite)
+// Anything else, including the rest of TraumaBay_Root/Patients, is left alone.
 // The room scene holds no rig, camera, Interaction Manager or EventSystem: ER_Persistent provides them.
 // Menu: Tools > ER Responder > Sana > 3. Build ER_TraumaBay Scene
 using System.Linq;
@@ -19,7 +19,7 @@ public static class TraumaBaySceneBuilder
 {
     public const string RootName = "TraumaBay_Root";
     static readonly string[] GeneratedGroups =
-        { "Environment/Blockout", "Props/Furniture", "Props/TrolleyItems", "Lighting/RoomLights", "Lighting/LightProbes" };
+        { "Environment/Blockout", "Props/Furniture", "Props/TrolleyItems", "Lighting/RoomLights", "Lighting/LightProbes", "Patients/Wound" };
 
     [MenuItem("Tools/ER Responder/Sana/3. Build ER_TraumaBay Scene", priority = 3)]
     static void BuildMenu()
@@ -77,12 +77,17 @@ public static class TraumaBaySceneBuilder
         var environment = Ensure(root, "Environment");
         var props = Ensure(root, "Props");
         var lighting = Ensure(root, "Lighting");
-        Ensure(root, "Patients");   // Week 2: patient and wound go here
+        var patients = Ensure(root, "Patients");   // patient model (not Sana's builders) and the wound
 
         BuildBlockout(SanaBuildUtil.Group("Blockout", environment).transform);
         var trolley = BuildFurniture(SanaBuildUtil.Group("Furniture", props).transform, report);
         if (trolley != null) BuildTrolleyItems(SanaBuildUtil.Group("TrolleyItems", props).transform, trolley, report);
         BuildLighting(lighting, report);
+
+        // Week 2: the wound, on the bed for now (provisional, see TraumaBayLayout.WoundPosition).
+        var wound = SanaBuildUtil.Group("Wound", patients).transform;
+        Place("WoundSite", SanaPaths.EnvironmentPrefab("WoundSite"), wound,
+            wound.InverseTransformPoint(root.TransformPoint(TraumaBayLayout.WoundPosition)), TraumaBayLayout.WoundYaw, report);
     }
 
     static Transform Ensure(Transform parent, string name)
@@ -209,7 +214,7 @@ public static class TraumaBaySceneBuilder
         foreach (var g in GeneratedGroups.Append("Patients"))
             report.Check(room.transform.Find(g) != null, $"has {RootName}/{g}");
 
-        string[] required = { "HospitalBed", "MedicalTrolley", "WasteBin", "PyodineBowl", "Forceps", "Bandage", "Gloves", "CottonBall_1" };
+        string[] required = { "HospitalBed", "MedicalTrolley", "WasteBin", "PyodineBowl", "Forceps", "Bandage", "Gloves", "CottonBall_1", "WoundSite" };
         foreach (var name in required)
         {
             var t = SanaBuildUtil.FindDeep(room.transform, name);

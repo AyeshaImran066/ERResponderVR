@@ -36,7 +36,10 @@ Please don't fix it in anyone else's files.
 
 ## 2. Run the builder
 
-**Tools > ER Responder > Sana > 0. Build All (Trauma Bay Week 1)**
+**Tools > ER Responder > Sana > 0. Build All (Trauma Bay)**
+
+(Before Week 2 this item was called "0. Build All (Trauma Bay Week 1)". It's the same builder. It now
+also adds the Week 2 interactions; see [HANDOVER_UNITY_WEEK2.md](HANDOVER_UNITY_WEEK2.md).)
 
 It runs these steps in order and stops at the first one that fails:
 
@@ -51,7 +54,7 @@ It runs these steps in order and stops at the first one that fails:
 If Unity asks to save open scenes, save or discard your own changes. The builder never edits
 ER_Persistent, ER_TriageBay or ER_Corridor.
 
-**Result:** the Console shows `[Sana] Build All (Trauma Bay Week 1): PASS ...`, and
+**Result:** the Console shows `[Sana] Build All (Trauma Bay): PASS ...`, and
 `Logs/SanaBuildReport.txt` starts with `Result: PASS`. Every line in it is a single check.
 
 Command-line alternative (Unity closed): `Unity.exe -batchmode -projectPath . -executeMethod SanaBuildAll.BuildAllBatch -logFile Logs/SanaBatch.log -quit`.
@@ -113,7 +116,9 @@ ER_Persistent provides them.
 - [ ] Select a controller (**Left Shift** / **Space**), move it to the forceps, press **G**. The forceps are picked up and held at the grip with the tips forward.
 - [ ] Release **G**: the forceps drop or throw and land on the floor or trolley without falling through.
 - [ ] Same for the bandage. It's held where the hand touched it.
-- [ ] The cotton balls and gloves are **not** grabbable yet. That's expected in Week 1.
+- [ ] The cotton balls and gloves can't be picked up and carried by hand. That's by design.
+  - Week 1 builds: nothing happens when you grip them.
+  - From Week 2: gripping the **gloves** selects them, which puts them on both hands, and the pair then disappears from the trolley while worn. Cotton balls are picked up only with the forceps. See [HANDOVER_UNITY_WEEK2.md](HANDOVER_UNITY_WEEK2.md).
 - [ ] No console errors.
 
 **C. Integration**
