@@ -142,7 +142,22 @@ public static class ERSceneBuilder
         var loader = new GameObject("Scene Loader", typeof(ERSceneLoader));
         loader.transform.SetParent(systems.transform);
 
-        // XR rig
+        var rig = CreateRigAndSimulator(leftHand, rightHand);
+        BuildDevSandbox();
+
+        // Week 2-3 systems (feedback service, pause menu), if they have been built.
+        AyeshaBuilder.AddSessionSystems(rig, systems.transform);
+
+        Directory.CreateDirectory(ScenesDir);
+        EditorSceneManager.SaveScene(scene, $"{ScenesDir}/ER_Persistent.unity");
+    }
+
+    /// <summary>XR rig with virtual hands and snap turn, plus the editor-only device simulator.</summary>
+    internal static GameObject CreateRigAndSimulator(GameObject leftHand = null, GameObject rightHand = null)
+    {
+        if (leftHand == null) leftHand = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Rig/Left Virtual Hand.prefab");
+        if (rightHand == null) rightHand = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Rig/Right Virtual Hand.prefab");
+
         var rig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(RigOriginPrefab));
         rig.transform.position = Vector3.zero;
         AttachHand(rig, "Left Controller", leftHand);
@@ -152,11 +167,7 @@ public static class ERSceneBuilder
         // Device simulator (editor only; stripped from builds by the EditorOnly tag)
         var sim = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(SimulatorPrefab));
         sim.tag = "EditorOnly";
-
-        BuildDevSandbox();
-
-        Directory.CreateDirectory(ScenesDir);
-        EditorSceneManager.SaveScene(scene, $"{ScenesDir}/ER_Persistent.unity");
+        return rig;
     }
 
     static void AttachHand(GameObject rig, string controllerName, GameObject handPrefab)

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 605fbc0a1075e604ab67d5fff616e969, type: 3}
+  m_Name: Patient_P3
+  m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Patients.PatientVitalsProfile
+  patientId: P3
+  displayName: Patient 3
+  presentation: Struggling to breathe, wheezing, can't finish a sentence.
+  spo2Percent: 86
+  pulseBpm: 122
+  systolic: 138
+  diastolic: 88
+  pupils: 0
+  heartClip: {fileID: 8300000, guid: 33dda09fa1c7d314397add9eeb4b8d46, type: 3}
+  lungClip: {fileID: 8300000, guid: d770bc6a26625fc4dbdfa6fdbd39522c, type: 3}
+  heartNote: 122 bpm, fast
+  lungNote: wheeze both sides
+  expectedTriage: 1
