@@ -1,13 +1,15 @@
 // Builds the Trauma Bay instrument prefabs from the Blender FBX files:
-//   Forceps    - XRGrabInteractable + Instrument(kind Forceps), held at the finger grip, tips forward
+//   Forceps    - XRGrabInteractable + Instrument(kind Forceps), held at the finger grip, tips forward;
+//                Week 2: ForcepsJaws (trigger closes the arms) + ForcepsClamp (picks up cotton at ClampPoint)
 //   Bandage    - XRGrabInteractable + Instrument(kind Bandage), grabbed wherever the hand touches it
-//   CottonBall - physics prop only (clamped by the forceps in Week 2, so not grabbable by hand)
-//   Gloves     - physics prop only (put-on interaction is Week 2)
+//   CottonBall - physics prop, never grabbed by hand; Week 2: CottonBall state (dry / soaked / used)
+//   Gloves     - physics prop; Week 2: XRSimpleInteractable + GloveWearable (grip puts them on both hands)
 // It uses the team's existing interaction setup (XRI 3.3.2 XRGrabInteractable plus ERResponder.Instruments.Instrument)
-// and adds no new runtime scripts.
+// unchanged; the Week 2 behaviour is Sana's ERResponder.TraumaBay scripts added next to it.
 // Menu: Tools > ER Responder > Sana > 2. Build Instrument Prefabs
 using System.Linq;
 using ERResponder.Instruments;
+using ERResponder.TraumaBay;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -72,7 +74,40 @@ public static class TraumaBayInstrumentBuilder
         var grab = MakeGrabbable(root, dynamicAttach: false);
         grab.attachTransform = attach.transform;
         root.AddComponent<Instrument>().kind = InstrumentKind.Forceps;
+
+        AddJaws(root, model.transform, tip, report);
         return root;
+    }
+
+    const float ClampPointBehindTip = 0.006f;
+
+    // Week 2: the arms pivot on the Hinge empty, and a clamped cotton ball is held just behind the Tip.
+    static void AddJaws(GameObject root, Transform model, Transform tip, SanaReport report)
+    {
+        var armL = SanaBuildUtil.FindDeep(model, "Forceps_ArmL");
+        var armR = SanaBuildUtil.FindDeep(model, "Forceps_ArmR");
+        var hinge = SanaBuildUtil.FindDeep(model, "Hinge");
+        if (armL == null || armR == null || hinge == null || tip == null)
+        {
+            report.Error("Forceps: Forceps_ArmL, Forceps_ArmR, Hinge or Tip missing from Forceps.fbx; jaws not added");
+            return;
+        }
+
+        var jaws = root.AddComponent<ForcepsJaws>();
+        jaws.armLeft = armL;
+        jaws.armRight = armR;
+        jaws.hingePoint = hinge;
+        jaws.tipPoint = tip;
+
+        // On the centre line, 6 mm back from the tip, so the ball sits between the jaw ends.
+        Vector3 h = root.transform.InverseTransformPoint(hinge.position);
+        Vector3 t = root.transform.InverseTransformPoint(tip.position);
+        Vector3 along = (t - h).normalized;
+        var clampPoint = SanaBuildUtil.Group("ClampPoint", root.transform);
+        clampPoint.transform.localPosition = t - along * ClampPointBehindTip;
+        clampPoint.transform.localRotation = Quaternion.LookRotation(along, Vector3.up);
+
+        root.AddComponent<ForcepsClamp>().clampPoint = clampPoint.transform;
     }
 
     static GameObject BuildBandage(SanaReport report)
@@ -102,6 +137,13 @@ public static class TraumaBayInstrumentBuilder
         sphere.radius = Mathf.Min(b.extents.x, b.extents.z);
         var body = AddBody(root, mass: 0.002f);
         body.angularDamping = 2f;   // stops it rolling across the tray
+
+        // Week 2: dry / soaked / used state. Still not an Instrument and not grabbable by hand.
+        var cotton = root.AddComponent<CottonBall>();
+        cotton.renderers = model.GetComponentsInChildren<Renderer>(true);
+        cotton.soakedMaterial = M.CottonPyodine;
+        cotton.usedMaterial = M.CottonUsed;
+        cotton.visual = model.transform;   // render-only child; the sphere collider stays on the root
         return root;
     }
 
@@ -113,6 +155,13 @@ public static class TraumaBayInstrumentBuilder
 
         AddBoxCollider(root, SanaBuildUtil.LocalBounds(root.transform), minThickness: 0.01f);
         AddBody(root, mass: 0.02f);
+
+        // Week 2: select (grip) only, so the pair is never carried; GloveWearable puts it on both hands.
+        root.AddComponent<XRSimpleInteractable>();
+        var wearable = root.AddComponent<GloveWearable>();
+        wearable.gloveMaterial = M.Glove;
+        wearable.audioSource = SanaBuildUtil.AddAudio(root);
+        wearable.wearClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
         return root;
     }
 
@@ -159,6 +208,16 @@ public static class TraumaBayInstrumentBuilder
                     "Forceps: attach transform set to its AttachPoint");
                 report.Check(!grab.useDynamicAttach, "Forceps: fixed grip (dynamic attach off)");
             }
+            var jaws = forceps.GetComponent<ForcepsJaws>();
+            bool armsSet = jaws != null && jaws.armLeft != null && jaws.armRight != null;
+            report.Check(armsSet && jaws.hingePoint != null && jaws.tipPoint != null,
+                "Forceps: ForcepsJaws with both arms, Hinge and Tip assigned");
+            if (armsSet)
+                report.Check(jaws.armLeft != jaws.armRight && jaws.armLeft.IsChildOf(forceps.transform) && jaws.armRight.IsChildOf(forceps.transform),
+                    "Forceps: jaw arms are two different parts of the forceps model");
+            var clamp = forceps.GetComponent<ForcepsClamp>();
+            report.Check(clamp != null && clamp.clampPoint != null && clamp.clampPoint.IsChildOf(forceps.transform),
+                "Forceps: ForcepsClamp with its ClampPoint");
         }
 
         var bandage = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.InstrumentPrefab("Bandage"), budget, report);
@@ -171,7 +230,24 @@ public static class TraumaBayInstrumentBuilder
             report.Check(prop.GetComponent<Rigidbody>() != null, $"{name}: has a Rigidbody");
             report.Check(prop.GetComponents<Collider>().Any(c => !c.isTrigger), $"{name}: has a solid collider");
             if (prop.GetComponent<XRGrabInteractable>() != null)
-                report.Warn($"{name}: is grabbable, but Week 1 only makes the forceps and bandage grabbable");
+                report.Warn($"{name}: is grabbable, but only the forceps and bandage should be carried by hand");
+            report.Check(prop.GetComponent<Instrument>() == null, $"{name}: is not an Instrument (no InstrumentKind)");
+
+            if (name == "CottonBall")
+            {
+                var cotton = prop.GetComponent<CottonBall>();
+                report.Check(cotton != null && cotton.soakedMaterial != null, "CottonBall: CottonBall component with a soaked material");
+                report.Check(prop.GetComponent<SphereCollider>() != null, "CottonBall: sphere collider on the root (centre, radius and release checks)");
+                report.Check(cotton != null && cotton.visual != null && cotton.visual.parent == prop.transform &&
+                             cotton.visual.GetComponentInChildren<Collider>(true) == null,
+                    "CottonBall: visual child assigned, directly under the root, with no colliders");
+            }
+            else
+            {
+                var wearable = prop.GetComponent<GloveWearable>();
+                report.Check(prop.GetComponent<XRSimpleInteractable>() != null, "Gloves: XRSimpleInteractable (select to put on)");
+                report.Check(wearable != null && wearable.gloveMaterial != null, "Gloves: GloveWearable with a glove material");
+            }
         }
     }
 

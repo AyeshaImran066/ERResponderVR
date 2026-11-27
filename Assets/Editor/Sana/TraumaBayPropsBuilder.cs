@@ -1,9 +1,12 @@
 // Builds the Trauma Bay furniture prefabs in Assets/Prefabs/Environment/TraumaBay:
 //   HospitalBed, MedicalTrolley  - blockout from Unity primitives (well under 5,000 tris)
 //   WasteBin, PyodineBowl        - Blender FBX from Assets/Models/TraumaBay
-// All four are static scenery with simple box colliders. The bin and the bowl also get an empty
-// trigger zone (DisposalZone, DipZone) ready for the Week 2 cotton interactions; no scripts are attached.
+// All four are static scenery with simple box colliders. The bin and the bowl also get a trigger zone
+// (DisposalZone, DipZone). Week 2: the bowl's DipZone gets PyodineDipZone (soaks clamped cotton), and
+//   WoundSite                    - flat wound disc + marker ring + cleaning zone (WoundSite component)
+// is added. The bin's DisposalZone still has no script.
 // Menu: Tools > ER Responder > Sana > 1. Build Environment Prefabs
+using ERResponder.TraumaBay;
 using UnityEditor;
 using UnityEngine;
 using M = SanaBuildUtil.Mats;
@@ -28,6 +31,7 @@ public static class TraumaBayPropsBuilder
         if (bin != null) SanaBuildUtil.SavePrefab(bin, SanaPaths.EnvironmentPrefab("WasteBin"), report);
         var bowl = BuildPyodineBowl(report);
         if (bowl != null) SanaBuildUtil.SavePrefab(bowl, SanaPaths.EnvironmentPrefab("PyodineBowl"), report);
+        SanaBuildUtil.SavePrefab(BuildWoundSite(report), SanaPaths.EnvironmentPrefab("WoundSite"), report);
 
         AssetDatabase.SaveAssets();
         Validate(report);
@@ -132,14 +136,45 @@ public static class TraumaBayPropsBuilder
 
         // Solid up to the liquid surface, so a cotton ball pressed into the bowl stops at the pyodine.
         SanaBuildUtil.Box(root, new Vector3(0f, 0.015f, 0f), new Vector3(0.12f, 0.03f, 0.12f));
-        AddTriggerZone(root, "DipZone", SanaBuildUtil.FindDeep(model.transform, "DipPoint"),
+        var dip = AddTriggerZone(root, "DipZone", SanaBuildUtil.FindDeep(model.transform, "DipPoint"),
             new Vector3(0f, 0.035f, 0f), new Vector3(0.10f, 0.02f, 0.10f), report);
+        // Week 2: the trigger box is the dipping area (resize it on the DipZone to change it).
+        var soak = dip.AddComponent<PyodineDipZone>();
+        soak.zone = dip.GetComponent<BoxCollider>();
         SanaBuildUtil.SetStatic(root);
         return root;
     }
 
-    /// <summary>Empty trigger volume centred on a Blender empty (or a fallback position) for later interactions.</summary>
-    static void AddTriggerZone(GameObject root, string name, Transform marker, Vector3 fallback, Vector3 size, SanaReport report)
+    // ------------------------------------------------------------ wound (Week 2)
+
+    /// <summary>
+    /// The wound the cotton is dabbed on. Pivot on the skin surface, flat in X/Z. It is a placeholder
+    /// disc until the patient model exists, so it is a separate prefab that can be moved onto the patient.
+    /// </summary>
+    static GameObject BuildWoundSite(SanaReport report)
+    {
+        var root = new GameObject("WoundSite");
+        var t = root.transform;
+        // Cylinder primitives are 2 units tall, so y scale 0.0005 = 1 mm thick.
+        var wound = SanaBuildUtil.Shape(PrimitiveType.Cylinder, "Wound", t, new Vector3(0f, 0.0006f, 0f), new Vector3(0.045f, 0.0005f, 0.028f), M.WoundRaw);
+        var ring = SanaBuildUtil.Shape(PrimitiveType.Cylinder, "Marker", t, new Vector3(0f, 0.0002f, 0f), new Vector3(0.062f, 0.0002f, 0.044f), M.WoundMarker);
+
+        // Cleaning zone: a little larger than the wound and up to 3 cm above the skin.
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.012f, 0f), new Vector3(0.07f, 0.03f, 0.05f), trigger: true);
+
+        var site = root.AddComponent<WoundSite>();
+        site.zone = root.GetComponent<BoxCollider>();
+        site.woundRenderer = wound.GetComponent<Renderer>();
+        site.cleanedMaterial = M.WoundCleaned;
+        site.marker = ring.GetComponent<Renderer>();
+        site.audioSource = SanaBuildUtil.AddAudio(root);
+        site.dabClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
+        site.wrongClip = SanaBuildUtil.Clip(SanaPaths.WrongClip, report);
+        return root;
+    }
+
+    /// <summary>Trigger volume centred on a Blender empty (or a fallback position).</summary>
+    static GameObject AddTriggerZone(GameObject root, string name, Transform marker, Vector3 fallback, Vector3 size, SanaReport report)
     {
         var zone = SanaBuildUtil.Group(name, root.transform);
         if (marker != null)
@@ -150,6 +185,7 @@ public static class TraumaBayPropsBuilder
             report.Warn($"{root.name}: marker for {name} not found in the FBX; used a fallback position");
         }
         SanaBuildUtil.Box(zone, Vector3.zero, size, trigger: true);
+        return zone;
     }
 
     // ------------------------------------------------------------ validation
@@ -181,7 +217,26 @@ public static class TraumaBayPropsBuilder
         if (bin != null) { CheckSolid(bin, report); CheckTrigger(bin, "DisposalZone", report); }
 
         var bowl = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("PyodineBowl"), SanaBuildUtil.InstrumentTriangleBudget, report);
-        if (bowl != null) { CheckSolid(bowl, report); CheckTrigger(bowl, "DipZone", report); }
+        if (bowl != null)
+        {
+            CheckSolid(bowl, report);
+            CheckTrigger(bowl, "DipZone", report);
+            var dip = bowl.GetComponentInChildren<PyodineDipZone>(true);
+            report.Check(dip != null && dip.zone != null && dip.zone.isTrigger && dip.gameObject.name == "DipZone",
+                "PyodineBowl: DipZone has PyodineDipZone using its trigger box");
+        }
+
+        var wound = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("WoundSite"), SanaBuildUtil.InstrumentTriangleBudget, report);
+        if (wound != null)
+        {
+            var site = wound.GetComponent<WoundSite>();
+            report.Check(site != null && site.zone != null && site.zone.isTrigger, "WoundSite: WoundSite with a trigger cleaning zone");
+            report.Check(site != null && site.woundRenderer != null && site.cleanedMaterial != null && site.marker != null,
+                "WoundSite: wound renderer, cleaned material and marker assigned");
+            bool solid = false;
+            foreach (var c in wound.GetComponentsInChildren<Collider>(true)) solid |= !c.isTrigger;
+            report.Check(!solid, "WoundSite: no solid colliders (the forceps and cotton pass over it freely)");
+        }
     }
 
     static void CheckSolid(GameObject prefab, SanaReport report)

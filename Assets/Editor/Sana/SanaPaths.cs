@@ -22,7 +22,7 @@ public static class SanaPaths
     public const string ReportPath = "Logs/SanaBuildReport.txt";
 
     public static readonly string[] InstrumentNames = { "Forceps", "CottonBall", "Gloves", "Bandage" };
-    public static readonly string[] EnvironmentNames = { "HospitalBed", "MedicalTrolley", "WasteBin", "PyodineBowl" };
+    public static readonly string[] EnvironmentNames = { "HospitalBed", "MedicalTrolley", "WasteBin", "PyodineBowl", "WoundSite" };
 
     public static string Model(string name) => $"{ModelDir}/{name}.fbx";
     public static string InstrumentPrefab(string name) => $"{InstrumentPrefabRoot}/{name}/{name}.prefab";
@@ -35,6 +35,9 @@ public static class SanaPaths
     public const string SimulatorPrefab = XRI + "/XR Device Simulator/XR Device Simulator.prefab";
     public const string LeftHandPrefab = "Assets/Prefabs/Rig/Left Virtual Hand.prefab";
     public const string RightHandPrefab = "Assets/Prefabs/Rig/Right Virtual Hand.prefab";
+    // Musab's instrument sounds, reused for the same cues (snap = correct step, buzz = wrong step).
+    public const string SnapClip = "Assets/Audio/Instruments/Snap.wav";
+    public const string WrongClip = "Assets/Audio/Instruments/WrongBuzz.wav";
 
     /// <summary>Throws unless <paramref name="assetPath"/> is one of Sana's own files or folders.</summary>
     public static void AssertOwned(string assetPath)
@@ -94,6 +97,11 @@ public static class TraumaBayLayout
     public static readonly Vector3 BandageOnTrolley = new Vector3(-0.11f, 0f, -0.03f);
     public static readonly Vector3 GlovesOnTrolley = new Vector3(0.0f, 0f, -0.20f);
     public const float GlovesYawOnTrolley = 90f;
+    // Week 2: wound on the bed, on the side nearest the stand point (room-local; y is the sheet top).
+    // PROVISIONAL until a patient model exists in TraumaBay_Root/Patients; then move the WoundSite onto it.
+    public static readonly Vector3 WoundPosition = new Vector3(0.22f, 0.811f, 0.45f);
+    public const float WoundYaw = 0f;
+
     public static readonly Vector3[] CottonOnTrolley =
     {
         new Vector3(0.09f, 0f, -0.04f), new Vector3(0.13f, 0f, -0.07f), new Vector3(0.08f, 0f, -0.09f),

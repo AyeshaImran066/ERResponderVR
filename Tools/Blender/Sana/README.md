@@ -36,12 +36,13 @@ materials or textures (Unity assigns URP materials), no animation.
 ## 2. Prefabs and scenes (needs Unity 6000.3.24f1)
 
 Ayesha runs this step for Week 1. The full run sheet, with expected assets, checks and the commit
-step, is in [HANDOVER_UNITY.md](HANDOVER_UNITY.md). Short version: open the project in **6000.3.24f1 exactly**, then:
+step, is in [HANDOVER_UNITY.md](HANDOVER_UNITY.md); the Week 2 interaction checks are in
+[HANDOVER_UNITY_WEEK2.md](HANDOVER_UNITY_WEEK2.md). Short version: open the project in **6000.3.24f1 exactly**, then:
 
-1. **Tools > ER Responder > Sana > 0. Build All (Trauma Bay Week 1)**.
+1. **Tools > ER Responder > Sana > 0. Build All (Trauma Bay)** (called "(Trauma Bay Week 1)" before Week 2).
    It checks the FBX imports, then builds:
    - `Assets/Materials/TraumaBay/*.mat` (URP Lit)
-   - `Assets/Prefabs/Environment/TraumaBay/` HospitalBed, MedicalTrolley, WasteBin, PyodineBowl
+   - `Assets/Prefabs/Environment/TraumaBay/` HospitalBed, MedicalTrolley, WasteBin, PyodineBowl, WoundSite (Week 2)
    - `Assets/Prefabs/Instruments/{Forceps,CottonBall,Gloves,Bandage}/`
    - the contents of `Assets/Scenes/ER_TraumaBay.unity` (the existing file, GUID kept)
    - `Assets/Scenes/Test/Test_Sana.unity`
