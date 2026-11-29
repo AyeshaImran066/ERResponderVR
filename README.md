@@ -50,7 +50,7 @@ The XR Device Simulator panel appears in the bottom-left corner of the Game view
 
 The simulator panel shows the full key list. Click **?** on it to expand it.
 
-The `DevSandbox` object in `ER_Persistent` has a floor, a table at 0.8 m and two test cubes. Grip picks a cube up, and trigger while holding it changes its colour. It will be deleted once the Triage Bay blockout has a floor.
+You start in the Triage Bay aisle, between the front beds. The instrument trolley is at the far end of the aisle. The door to the corridor and the Trauma Bay is behind you; teleport with the right thumbstick forward.
 
 ### Controls (headset and simulator)
 

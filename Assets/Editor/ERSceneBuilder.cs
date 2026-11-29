@@ -143,7 +143,7 @@ public static class ERSceneBuilder
         loader.transform.SetParent(systems.transform);
 
         var rig = CreateRigAndSimulator(leftHand, rightHand);
-        BuildDevSandbox();
+        // DevSandbox was only for testing before the Triage Bay existed; the rooms provide the floor now.
 
         // Week 2-3 systems (feedback service, pause menu), if they have been built.
         AyeshaBuilder.AddSessionSystems(rig, systems.transform);
