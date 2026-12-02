@@ -1,7 +1,8 @@
 // Builds the Trauma Bay instrument prefabs from the Blender FBX files:
 //   Forceps    - XRGrabInteractable + Instrument(kind Forceps), held at the finger grip, tips forward;
 //                Week 2: ForcepsJaws (trigger closes the arms) + ForcepsClamp (picks up cotton at ClampPoint)
-//   Bandage    - XRGrabInteractable + Instrument(kind Bandage), grabbed wherever the hand touches it
+//   Bandage    - XRGrabInteractable + Instrument(kind Bandage), grabbed wherever the hand touches it;
+//                Week 3: BandageDressing (fixed onto the cleaned wound by the WoundSite's DressingSocket)
 //   CottonBall - physics prop, never grabbed by hand; Week 2: CottonBall state (dry / soaked / used)
 //   Gloves     - physics prop; Week 2: XRSimpleInteractable + GloveWearable (grip puts them on both hands)
 // It uses the team's existing interaction setup (XRI 3.3.2 XRGrabInteractable plus ERResponder.Instruments.Instrument)
@@ -120,6 +121,11 @@ public static class TraumaBayInstrumentBuilder
         AddBody(root, mass: 0.01f);
         MakeGrabbable(root, dynamicAttach: true);
         root.AddComponent<Instrument>().kind = InstrumentKind.Bandage;
+
+        // Week 3: applied to the cleaned wound through its DressingSocket; Contact is the pad face.
+        var contact = SanaBuildUtil.FindDeep(model.transform, "Contact");
+        if (contact == null) report.Warn("Bandage: Contact empty missing from Bandage.fbx; the default pad height is used");
+        root.AddComponent<BandageDressing>().contact = contact;
         return root;
     }
 
@@ -221,7 +227,13 @@ public static class TraumaBayInstrumentBuilder
         }
 
         var bandage = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.InstrumentPrefab("Bandage"), budget, report);
-        if (bandage != null) CheckGrabbable(bandage, InstrumentKind.Bandage, report);
+        if (bandage != null)
+        {
+            CheckGrabbable(bandage, InstrumentKind.Bandage, report);
+            var dressing = bandage.GetComponent<BandageDressing>();
+            report.Check(dressing != null && dressing.contact != null && dressing.contact.IsChildOf(bandage.transform),
+                "Bandage: BandageDressing with its Contact (pad face) assigned");
+        }
 
         foreach (var name in new[] { "CottonBall", "Gloves" })
         {

@@ -60,6 +60,16 @@ namespace ERResponder.TraumaBay
         public UnityEvent<CottonBall> onClamped = new UnityEvent<CottonBall>();
         public UnityEvent<CottonBall> onReleased = new UnityEvent<CottonBall>();
 
+        /// <summary>
+        /// Week 3: raised by every forceps after a ball has been let go and its physics given back (after
+        /// <see cref="onReleased"/>), so zones such as the clinical waste bin can react to a release without
+        /// a reference to each pair of forceps.
+        /// </summary>
+        public static event System.Action<ForcepsClamp, CottonBall> cottonReleased;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => cottonReleased = null;
+
         const float k_MinHysteresis = 0.05f;
         static readonly Collider[] s_Hits = new Collider[16];
 
@@ -207,7 +217,7 @@ namespace ERResponder.TraumaBay
             {
                 var body = s_Hits[i].attachedRigidbody;
                 var cotton = body != null ? body.GetComponent<CottonBall>() : s_Hits[i].GetComponentInParent<CottonBall>();
-                if (cotton == null || cotton.isClamped || !cotton.isActiveAndEnabled) continue;
+                if (cotton == null || cotton.isClamped || cotton.isDisposed || !cotton.isActiveAndEnabled) continue;
                 float d = (cotton.centre - p).sqrMagnitude;
                 if (d < bestDist) { bestDist = d; best = cotton; }
             }
@@ -291,6 +301,7 @@ namespace ERResponder.TraumaBay
             }
             AddSeparating(cotton);
             onReleased.Invoke(cotton);
+            cottonReleased?.Invoke(this, cotton);
         }
 
         /// <summary>

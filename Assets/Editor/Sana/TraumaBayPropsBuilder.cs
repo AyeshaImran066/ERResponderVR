@@ -4,8 +4,11 @@
 // All four are static scenery with simple box colliders. The bin and the bowl also get a trigger zone
 // (DisposalZone, DipZone). Week 2: the bowl's DipZone gets PyodineDipZone (soaks clamped cotton), and
 //   WoundSite                    - flat wound disc + marker ring + cleaning zone (WoundSite component)
-// is added. The bin's DisposalZone still has no script.
+// is added. Week 3: the bin's DisposalZone gets ClinicalWasteZone (cotton let go in it is thrown away) and
+// reaches a little above the rim; the WoundSite gets a DressingSocket (the team's InstrumentSocket, Accepts =
+// Bandage, plus WoundDressing, which keeps it off until the wound is clean and fixes the dressing in place).
 // Menu: Tools > ER Responder > Sana > 1. Build Environment Prefabs
+using ERResponder.Instruments;
 using ERResponder.TraumaBay;
 using UnityEditor;
 using UnityEngine;
@@ -122,11 +125,29 @@ public static class TraumaBayPropsBuilder
         SanaBuildUtil.Box(root, new Vector3(0f, h / 2f, half), new Vector3(0.29f, h, wall));
         SanaBuildUtil.Box(root, new Vector3(0f, h / 2f, -half), new Vector3(0.29f, h, wall));
 
-        AddTriggerZone(root, "DisposalZone", SanaBuildUtil.FindDeep(model.transform, "DisposalPoint"),
+        var disposal = AddTriggerZone(root, "DisposalZone", SanaBuildUtil.FindDeep(model.transform, "DisposalPoint"),
             new Vector3(0f, 0.25f, 0f), new Vector3(0.22f, 0.30f, 0.22f), report);
+
+        // Week 3: the disposal area runs from near the bin floor to DisposalAboveRim over the rim, centred on the
+        // opening, so letting go just over the opening counts (the ball then falls in). It stays inside the walls.
+        var box = disposal.GetComponent<BoxCollider>();
+        Vector3 p = disposal.transform.localPosition;   // DisposalPoint, in bin space
+        const float bottom = 0.05f;
+        float top = h + DisposalAboveRim;
+        box.center = new Vector3(-p.x, (bottom + top) / 2f - p.y, -p.z);
+        box.size = new Vector3(0.22f, top - bottom, 0.22f);
+
+        var waste = disposal.AddComponent<ClinicalWasteZone>();
+        waste.zone = box;
+        waste.audioSource = SanaBuildUtil.AddAudio(disposal);
+        waste.disposeClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
+
         SanaBuildUtil.SetStatic(root);
         return root;
     }
+
+    /// <summary>How far above the bin rim (metres) a release still counts as "in the bin".</summary>
+    public const float DisposalAboveRim = 0.12f;
 
     static GameObject BuildPyodineBowl(SanaReport report)
     {
@@ -170,7 +191,51 @@ public static class TraumaBayPropsBuilder
         site.audioSource = SanaBuildUtil.AddAudio(root);
         site.dabClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
         site.wrongClip = SanaBuildUtil.Clip(SanaPaths.WrongClip, report);
+
+        AddDressingSocket(root, site, report);
         return root;
+    }
+
+    // Wound surface (top of the 1 mm disc above), the gap left under the pad, and the bandage's pad height
+    // (Contact empty in Bandage.fbx). The attach pose is recomputed at runtime from the real bandage.
+    const float WoundSurface = 0.0011f, PadLift = 0.0004f, DefaultPadHeight = 0.0035f;
+    const float DressingSocketHeight = 0.02f, DressingSocketRadius = 0.06f;
+
+    /// <summary>
+    /// Week 3: where the dressing goes. The team's InstrumentSocket (Accepts = Bandage, Site = Wound, snaps on
+    /// release) with WoundDressing next to it. The socket starts switched off; WoundDressing turns it on once
+    /// the wound is clean.
+    /// </summary>
+    static void AddDressingSocket(GameObject root, WoundSite site, SanaReport report)
+    {
+        var socketGo = SanaBuildUtil.Group("DressingSocket", root.transform);
+        socketGo.transform.localPosition = new Vector3(0f, DressingSocketHeight, 0f);
+        var trigger = socketGo.AddComponent<SphereCollider>();
+        trigger.isTrigger = true;
+        trigger.radius = DressingSocketRadius;
+
+        // Bandage root pose: turned pad-down (180 degrees about X), pad just above the wound surface.
+        var attach = SanaBuildUtil.Group("DressingAttach", socketGo.transform);
+        attach.transform.localPosition = new Vector3(0f, WoundSurface + PadLift + DefaultPadHeight - DressingSocketHeight, 0f);
+        attach.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
+
+        var socket = socketGo.AddComponent<InstrumentSocket>();
+        socket.accepts = InstrumentKind.Bandage;
+        socket.site = BodySite.Wound;
+        socket.requireReleaseBeforeSnap = true;
+        socket.attachTransform = attach.transform;
+        // Serialized field rather than the socketActive setter, which expects a running socket.
+        var so = new SerializedObject(socket);
+        var active = so.FindProperty("m_SocketActive");
+        if (active != null) { active.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
+        else report.Warn("WoundSite: XRSocketInteractor.m_SocketActive not found; WoundDressing switches the socket off at runtime anyway");
+
+        var dressing = socketGo.AddComponent<WoundDressing>();
+        dressing.wound = site;
+        dressing.attachPoint = attach.transform;
+        dressing.audioSource = SanaBuildUtil.AddAudio(socketGo);
+        dressing.appliedClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
+        dressing.wrongClip = SanaBuildUtil.Clip(SanaPaths.WrongClip, report);
     }
 
     /// <summary>Trigger volume centred on a Blender empty (or a fallback position).</summary>
@@ -214,7 +279,23 @@ public static class TraumaBayPropsBuilder
         }
 
         var bin = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("WasteBin"), budget, report);
-        if (bin != null) { CheckSolid(bin, report); CheckTrigger(bin, "DisposalZone", report); }
+        if (bin != null)
+        {
+            CheckSolid(bin, report);
+            CheckTrigger(bin, "DisposalZone", report);
+            var waste = bin.GetComponentInChildren<ClinicalWasteZone>(true);
+            report.Check(waste != null && waste.zone != null && waste.zone.isTrigger && waste.gameObject.name == "DisposalZone",
+                "WasteBin: DisposalZone has ClinicalWasteZone using its trigger box");
+            if (waste != null && waste.zone != null)
+            {
+                // Collider.bounds is empty on prefab assets, so work it out from the transforms (bin space).
+                var z = waste.zone;
+                float centreY = bin.transform.InverseTransformPoint(z.transform.TransformPoint(z.center)).y;
+                float halfY = z.size.y * Mathf.Abs(z.transform.lossyScale.y) / 2f;
+                report.Check(centreY + halfY > 0.425f && centreY - halfY > 0.02f,
+                    $"WasteBin: disposal area from {centreY - halfY:0.00} m to {centreY + halfY:0.00} m (above the floor, past the 0.43 m rim)");
+            }
+        }
 
         var bowl = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("PyodineBowl"), SanaBuildUtil.InstrumentTriangleBudget, report);
         if (bowl != null)
@@ -236,6 +317,18 @@ public static class TraumaBayPropsBuilder
             bool solid = false;
             foreach (var c in wound.GetComponentsInChildren<Collider>(true)) solid |= !c.isTrigger;
             report.Check(!solid, "WoundSite: no solid colliders (the forceps and cotton pass over it freely)");
+
+            var socket = wound.GetComponentInChildren<InstrumentSocket>(true);
+            report.Check(socket != null && socket.accepts == InstrumentKind.Bandage && socket.site == BodySite.Wound && socket.requireReleaseBeforeSnap,
+                "WoundSite: DressingSocket is an InstrumentSocket for the Bandage on the Wound, snapping on release");
+            var dressing = socket != null ? socket.GetComponent<WoundDressing>() : null;
+            report.Check(dressing != null && dressing.wound == site && dressing.attachPoint != null && socket.attachTransform == dressing.attachPoint,
+                "WoundSite: WoundDressing with its WoundSite and the socket's attach point");
+            if (socket != null && socket.socketActive)
+                report.Warn("WoundSite: dressing socket is saved switched on; WoundDressing switches it off at runtime until the wound is clean");
+            else report.Info("WoundSite: dressing socket starts switched off (on once the wound is clean)");
+            var trigger = socket != null ? socket.GetComponent<SphereCollider>() : null;
+            report.Check(trigger != null && trigger.isTrigger, "WoundSite: dressing socket has a trigger sphere");
         }
     }
 

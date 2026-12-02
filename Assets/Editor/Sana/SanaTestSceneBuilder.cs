@@ -1,10 +1,12 @@
 // Builds Sana's private test scene Assets/Scenes/Test/Test_Sana.unity: the same Trauma Bay room as
 // ER_TraumaBay (at the world origin), plus its own XR rig, virtual hands, Interaction Manager,
 // EventSystem, XR Device Simulator and one real-time test light. Re-running it overwrites only Test_Sana.
+// Week 3: also a SessionData in Systems (in the main app that lives in ER_Persistent).
 // Test_Sana is not added to Build Settings.
 // Menu: Tools > ER Responder > Sana > 4. Build Test_Sana Scene
 using System.IO;
 using System.Linq;
+using ERResponder.Session;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,6 +41,13 @@ public static class SanaTestSceneBuilder
         var systems = new GameObject("Systems");
         new GameObject("XR Interaction Manager", typeof(XRInteractionManager)).transform.SetParent(systems.transform);
         new GameObject("EventSystem", typeof(EventSystem), typeof(XRUIInputModule)).transform.SetParent(systems.transform);
+
+        // Week 3: the session recorder, as it will sit in ER_Persistent/Systems.
+        var session = new GameObject("SessionData", typeof(SessionData));
+        session.transform.SetParent(systems.transform);
+        var so = new SerializedObject(session.GetComponent<SessionData>());
+        so.FindProperty("m_Settings").objectReferenceValue = SanaBuildUtil.SessionSettingsAsset(report);
+        so.ApplyModifiedPropertiesWithoutUndo();
 
         // Test-only light; ER_TraumaBay itself only has baked lights.
         var lightGo = new GameObject("Test Key Light (test scene only)", typeof(Light));

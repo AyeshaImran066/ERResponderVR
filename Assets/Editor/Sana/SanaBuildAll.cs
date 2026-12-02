@@ -1,4 +1,5 @@
-// One-click build and validation for Sana's Trauma Bay work (Week 1 assets + Week 2 interactions).
+// One-click build and validation for Sana's Trauma Bay work (Week 1 assets, Week 2 interactions,
+// Week 3 disposal, dressing, procedure flow, SessionSettings and the ending screen).
 //
 // In the Editor:  Tools > ER Responder > Sana > 0. Build All (Trauma Bay)
 //                 Tools > ER Responder > Sana > Validate Only (no rebuild)
