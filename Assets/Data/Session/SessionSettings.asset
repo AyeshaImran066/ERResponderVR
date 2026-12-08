@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e83633fdcbc4caa81eeddd440232717, type: 3}
+  m_Name: SessionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Session.SessionSettings
+  scenarioName: 'Trauma Bay: clean and dress a wound'
+  traumaPatient: {fileID: 11400000, guid: 30d6c04599faa1e4bb303e1e1913c1ad, type: 2}
+  showEndScreen: 1
+  endScreenDistance: 1.1
+  logSummary: 1

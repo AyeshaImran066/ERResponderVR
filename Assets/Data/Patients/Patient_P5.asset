@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 605fbc0a1075e604ab67d5fff616e969, type: 3}
+  m_Name: Patient_P5
+  m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Patients.PatientVitalsProfile
+  patientId: P5
+  displayName: Patient 5
+  presentation: Deep cut on the right forearm. Bleeding controlled, alert and talking.
+  spo2Percent: 97
+  pulseBpm: 92
+  systolic: 128
+  diastolic: 84
+  respiratoryRate: 18
+  irregularBreathing: 0
+  pupils: 0
+  heartClip: {fileID: 8300000, guid: 2ce15ec09d14d6f43bd014df94cd5d7b, type: 3}
+  lungClip: {fileID: 8300000, guid: 13a013c403869b34a90083e8d209e906, type: 3}
+  heartNote: 92 bpm, regular
+  lungNote: clear
+  expectedTriage: 2

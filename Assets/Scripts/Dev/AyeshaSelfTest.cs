@@ -135,9 +135,19 @@ namespace ERResponder.Dev
                 Check($"Rack refilled the red slot ({redCount} red tags)", redCount >= 2);
 
                 // Pull it off and carry it away from the wrist.
-                manager.SelectExit((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)wrist, (IXRSelectInteractable)grab);
-                redTag.transform.position = wrist.transform.position + Vector3.up * 0.5f;
-                yield return new WaitForSeconds(0.2f);
+                // A hand takes the tag off the wrist (the socket lets go), carries it away and drops it.
+                var handGo = new GameObject("Test Hand", typeof(SphereCollider));
+                handGo.GetComponent<SphereCollider>().isTrigger = true;
+                handGo.transform.position = redTag.transform.position;
+                var hand = handGo.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRDirectInteractor>();
+                yield return null;
+                manager.SelectEnter((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)hand, (IXRSelectInteractable)grab);
+                yield return null;
+                handGo.transform.position = wrist.transform.position + Vector3.up * 0.5f;
+                yield return new WaitForSeconds(0.3f);
+                manager.SelectExit((UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor)hand, (IXRSelectInteractable)grab);
+                Destroy(handGo);
+                yield return new WaitForSeconds(0.1f);
                 Check("Removing the tag clears the patient's triage", fixedPupils.assignedTriage == TriageCategory.None);
             }
 

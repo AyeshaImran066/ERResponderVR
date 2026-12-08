@@ -25,7 +25,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
-public static class AyeshaBuilder
+public static partial class AyeshaBuilder
 {
     const string DataDir = "Assets/Data/Patients";
     const string MatDir = "Assets/Materials/Ayesha";
@@ -414,6 +414,17 @@ public static class AyeshaBuilder
             var go = (GameObject)PrefabUtility.InstantiatePrefab(pausePrefab);
             go.transform.SetParent(systems, false);
             pause = go.GetComponent<PauseMenu>();
+        }
+
+        // One SessionData for the whole play session (Sana's), using her SessionSettings asset.
+        var sessionSettings = AssetDatabase.LoadAssetAtPath<ERResponder.Session.SessionSettings>("Assets/Data/Session/SessionSettings.asset");
+        if (sessionSettings != null && Object.FindAnyObjectByType<ERResponder.Session.SessionData>(FindObjectsInactive.Include) == null)
+        {
+            var sd = new GameObject("SessionData").AddComponent<ERResponder.Session.SessionData>();
+            sd.transform.SetParent(systems, false);
+            var so = new SerializedObject(sd);
+            so.FindProperty("m_Settings").objectReferenceValue = sessionSettings;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         var all = rig.GetComponentsInChildren<Transform>(true);

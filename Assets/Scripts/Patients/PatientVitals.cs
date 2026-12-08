@@ -29,6 +29,9 @@ namespace ERResponder.Patients
         /// <summary>The triage tag currently on this patient's wrist, or None.</summary>
         public TriageCategory assignedTriage { get; private set; } = TriageCategory.None;
 
+        public int respiratoryRate => m_Profile != null ? m_Profile.respiratoryRate : 16;
+        public bool irregularBreathing => m_Profile != null && m_Profile.irregularBreathing;
+
         // IOximetrySource (pulse oximeter)
         public int spo2Percent => m_Profile != null ? m_Profile.spo2Percent : 98;
         public int pulseBpm => m_Profile != null ? m_Profile.pulseBpm : 76;
