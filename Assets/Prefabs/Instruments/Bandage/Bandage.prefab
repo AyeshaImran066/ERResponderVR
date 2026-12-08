@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5920665464960340507}
   - component: {fileID: 5370821944619356498}
   - component: {fileID: 5885371306041276577}
+  - component: {fileID: 5892682928732837750}
   m_Layer: 0
   m_Name: Bandage
   m_TagString: Untagged
@@ -227,6 +228,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Instruments.Instrument
   m_Kind: 7
   m_DisplayName: 
+--- !u!114 &5892682928732837750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5433912912061105664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dd0e8ab223e4eaf8b851ad79baaf878, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ERResponder.TraumaBay.BandageDressing
+  m_Contact: {fileID: 7689042320198192461}
+  onApplied:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1001 &4715857636075102960
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -311,5 +328,10 @@ PrefabInstance:
 --- !u!4 &5114029747242566939 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: eb1b25d00e7030b4e91bd1bb9b9ffb03, type: 3}
+  m_PrefabInstance: {fileID: 4715857636075102960}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7689042320198192461 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6068916295153602627, guid: eb1b25d00e7030b4e91bd1bb9b9ffb03, type: 3}
   m_PrefabInstance: {fileID: 4715857636075102960}
   m_PrefabAsset: {fileID: 0}

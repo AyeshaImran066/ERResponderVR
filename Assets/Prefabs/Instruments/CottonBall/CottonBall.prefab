@@ -107,6 +107,9 @@ MonoBehaviour:
   onUsed:
     m_PersistentCalls:
       m_Calls: []
+  onDisposed:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1001 &8591501135217353838
 PrefabInstance:
   m_ObjectHideFlags: 0
