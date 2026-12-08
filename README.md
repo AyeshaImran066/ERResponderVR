@@ -150,6 +150,7 @@ Large files (`.png .jpg .psd .exr .hdr .fbx .blend .wav .mp3 .ogg` and others) g
 **Window → General → Test Runner → PlayMode → Run All.**
 - `PersistentSceneSmokeTest`: `ER_Persistent` loads the three rooms, has the rig and both virtual hands, and logs no errors.
 - `AyeshaFeaturesTest`: runs 36 checks in `Test_Ayesha`. They cover vitals reaching the instruments, the penlight and pupils, triage tags and rack refill, the outlines, and the pause menu.
+- `FullFlowPlayModeTest`: plays a whole session in `ER_Persistent` in about 20 s, with no headset. It covers penlight and pupils on P1/P2, tags on all four patients, the oximeter and stethoscope on P3, and BP on P4. It then walks through the corridor and does the Trauma Bay procedure (gloves, clamp, soak, clean, dispose, dress). Last, it checks the session record and the ending screen. Run it after every merge.
 
 ## Triage Bay and corridor (Maheen)
 
