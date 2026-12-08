@@ -14,7 +14,11 @@ namespace ERResponder.TraumaBay
     /// <see cref="onWrongStep"/>), and hidden once the wound is clean. A correct dab gives a click and a
     /// short haptic pulse, marks that cotton ball Used, and after <see cref="requiredDabs"/> dabs the
     /// wound changes to its cleaned look and <see cref="onCleaned"/> fires.
-    /// This is the interaction point only; it keeps no session score or timing (that is Week 3).
+    /// Week 3: a ball only dabs (or warns) while it really touches the skin: its lowest point must be within
+    /// <see cref="contactTolerance"/> of the wound surface (the trigger box alone reaches 3 cm up). Which balls
+    /// were just used or already warned about is still remembered until they leave the whole trigger box.
+    /// This is the interaction point only; timing and the session record are kept by
+    /// <see cref="TraumaBayProcedure"/> and SessionData, which listen to <see cref="onDabbed"/> and <see cref="onCleaned"/>.
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("ER Responder/Trauma Bay/Wound Site")]
@@ -30,6 +34,14 @@ namespace ERResponder.TraumaBay
         [Tooltip("Only cotton held in the forceps counts (a ball dropped on the wound is ignored).")]
         [SerializeField] bool m_RequireForceps = true;
         [SerializeField] LayerMask m_CottonLayers = ~0;
+
+        [Header("Contact (Week 3)")]
+        [Tooltip("Count only cotton that touches the wound surface, not cotton anywhere in the trigger box.")]
+        [SerializeField] bool m_RequireSurfaceContact = true;
+        [Tooltip("Height of the wound surface above this object's pivot (metres, along its up axis).")]
+        [SerializeField, Range(0f, 0.02f)] float m_SurfaceHeight = 0.0011f;
+        [Tooltip("The bottom of the cotton ball may be up to this far above the surface (metres) and still count as touching.")]
+        [SerializeField, Range(0.001f, 0.02f)] float m_ContactTolerance = 0.006f;
 
         [Header("Look")]
         [SerializeField] Renderer m_WoundRenderer;
@@ -56,7 +68,8 @@ namespace ERResponder.TraumaBay
 
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
 
-        readonly List<CottonBall> m_InZone = new List<CottonBall>();
+        readonly List<CottonBall> m_InZone = new List<CottonBall>();     // everything in the trigger box
+        readonly List<CottonBall> m_Touching = new List<CottonBall>();   // the part of m_InZone touching the surface
         readonly HashSet<CottonBall> m_Warned = new HashSet<CottonBall>();
         readonly HashSet<CottonBall> m_JustDabbed = new HashSet<CottonBall>();
         DwellTimer m_Dwell;
@@ -71,6 +84,12 @@ namespace ERResponder.TraumaBay
         public int dabs => m_Dabs;
         public int requiredDabs { get => m_RequiredDabs; set => m_RequiredDabs = Mathf.Max(1, value); }
         public bool isCleaned => m_Dabs >= m_RequiredDabs;
+
+        public bool requireSurfaceContact { get => m_RequireSurfaceContact; set => m_RequireSurfaceContact = value; }
+        public float contactTolerance { get => m_ContactTolerance; set => m_ContactTolerance = Mathf.Max(0.001f, value); }
+
+        /// <summary>The middle of the wound surface, in world space.</summary>
+        public Vector3 surfacePoint => transform.position + transform.up * m_SurfaceHeight;
 
         public Collider zone { get => m_Zone; set => m_Zone = value; }
         public Renderer woundRenderer { get => m_WoundRenderer; set => m_WoundRenderer = value; }
@@ -87,6 +106,18 @@ namespace ERResponder.TraumaBay
             if (m_Zone == null) m_Zone = GetComponent<Collider>();
             if (m_Zone != null && !m_Zone.isTrigger) m_Zone.isTrigger = true;
             if (m_Zone == null) Debug.LogWarning("[WoundSite] No cleaning zone collider; the wound cannot be cleaned.", this);
+            if (m_WoundRenderer == null || m_CleanedMaterial == null)
+                Debug.LogWarning("[WoundSite] Wound Renderer or Cleaned Material not assigned; the wound will not change colour when cleaned.", this);
+            if (m_Marker == null) Debug.LogWarning("[WoundSite] Marker not assigned; there will be no grey/green/red ring.", this);
+        }
+
+        /// <summary>True if the cotton ball touches the wound surface (always true with Require Surface Contact off).</summary>
+        public bool IsTouching(CottonBall cotton)
+        {
+            if (!m_RequireSurfaceContact) return true;
+            if (cotton == null) return false;
+            float bottom = Vector3.Dot(cotton.centre - surfacePoint, transform.up) - cotton.radius;
+            return bottom <= m_ContactTolerance;
         }
 
         void OnEnable() => Refresh();
@@ -107,14 +138,21 @@ namespace ERResponder.TraumaBay
             if (isCleaned) return;
             TraumaBayZone.FindCotton(m_Zone, m_CottonLayers, m_InZone);
 
-            // Forget balls that have left: a dry ball brought back warns again, and a ball that was
-            // just used here warns ("used") only if it is taken away and brought back.
+            // Forget balls that have left the whole cleaning zone (the trigger box, not just surface contact):
+            // a dry ball brought back warns again, and a ball that was just used here warns ("used") only if it
+            // is taken away and brought back. Small hand movements that lift a ball off the skin but keep it in
+            // the box do not reset this, so they never cause a false warning.
             if (m_Warned.Count > 0) m_Warned.RemoveWhere(c => c == null || !m_InZone.Contains(c));
             if (m_JustDabbed.Count > 0) m_JustDabbed.RemoveWhere(c => c == null || !m_InZone.Contains(c));
 
+            // Week 3: only balls actually touching the surface may dab or give a new warning.
+            m_Touching.Clear();
+            foreach (var c in m_InZone)
+                if (IsTouching(c)) m_Touching.Add(c);
+
             CottonBall prepared = null;
             CottonBall wrong = null;
-            foreach (var c in m_InZone)
+            foreach (var c in m_Touching)
             {
                 if (m_RequireForceps && !c.isClamped) continue;
                 if (m_JustDabbed.Contains(c)) continue;   // counted once; not a wrong step while it is still lifting off
@@ -205,6 +243,8 @@ namespace ERResponder.TraumaBay
             m_DabSeconds = Mathf.Max(0f, m_DabSeconds);
             m_WrongFlashSeconds = Mathf.Max(0.05f, m_WrongFlashSeconds);
             m_WrongCooldownSeconds = Mathf.Max(0.05f, m_WrongCooldownSeconds);
+            m_SurfaceHeight = Mathf.Max(0f, m_SurfaceHeight);
+            m_ContactTolerance = Mathf.Max(0.001f, m_ContactTolerance);
         }
     }
 }

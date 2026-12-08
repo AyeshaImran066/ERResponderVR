@@ -14,6 +14,9 @@ public static class SanaPaths
     public const string InstrumentPrefabRoot = "Assets/Prefabs/Instruments";
     public const string TraumaBayScene = "Assets/Scenes/ER_TraumaBay.unity";
     public const string TestScene = "Assets/Scenes/Test/Test_Sana.unity";
+    // Week 3: session configuration (SessionSettings ScriptableObject; runtime results are never saved as assets).
+    public const string SessionDataDir = "Assets/Data/Session";
+    public const string SessionSettingsAsset = SessionDataDir + "/SessionSettings.asset";
 
     /// <summary>GUID of ER_TraumaBay.unity as committed on main. Build Settings refer to the scene by this GUID.</summary>
     public const string TraumaBaySceneGuid = "df686bff5609be84081b8185ac24888d";
@@ -38,6 +41,8 @@ public static class SanaPaths
     // Musab's instrument sounds, reused for the same cues (snap = correct step, buzz = wrong step).
     public const string SnapClip = "Assets/Audio/Instruments/Snap.wav";
     public const string WrongClip = "Assets/Audio/Instruments/WrongBuzz.wav";
+    // Ayesha's patient profile used as the provisional Trauma Bay patient ("deep cut on the forearm").
+    public const string TraumaPatientProfile = "Assets/Data/Patients/Patient_P1.asset";
 
     /// <summary>Throws unless <paramref name="assetPath"/> is one of Sana's own files or folders.</summary>
     public static void AssertOwned(string assetPath)
@@ -46,6 +51,7 @@ public static class SanaPaths
         bool owned =
             p.StartsWith(MaterialDir + "/") ||
             p.StartsWith(EnvironmentPrefabDir + "/") ||
+            p.StartsWith(SessionDataDir + "/") ||
             InstrumentNames.Any(n => p.StartsWith($"{InstrumentPrefabRoot}/{n}/")) ||
             p == TraumaBayScene ||
             p == TestScene;

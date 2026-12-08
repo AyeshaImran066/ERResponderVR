@@ -1,12 +1,16 @@
 // Shared helpers for Sana's Trauma Bay builders: materials, primitive shapes, model instances,
 // triangle counts, bounds, prefab saving and a small validation report.
+// Week 3: world-space UI labels (same look as the pause menu) and the SessionSettings asset.
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using ERResponder.Patients;
+using ERResponder.Session;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 /// <summary>Collects errors, warnings and notes from one builder run and writes them to Logs/SanaBuildReport.txt.</summary>
 public class SanaReport
@@ -288,6 +292,74 @@ public static class SanaBuildUtil
                                         StaticEditorFlags.ReflectionProbeStatic;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             GameObjectUtility.SetStaticEditorFlags(t.gameObject, flags);
+    }
+
+    // ------------------------------------------------------------ world-space UI (Week 3)
+    // Same conventions as Ayesha's pause menu: legacy UI Text with the built-in LegacyRuntime font,
+    // 1 canvas unit = 1 mm, opaque dark panel, light text.
+
+    public static readonly Color UiPanel = new Color(0.11f, 0.13f, 0.16f, 1f);
+    public static readonly Color UiText = new Color(0.94f, 0.95f, 0.96f);
+
+    public static Image UiImage(string name, RectTransform parent, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var img = go.GetComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    public static Text UiLabel(string name, RectTransform parent, string text, int size, FontStyle style, TextAnchor align)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponent<Text>();
+        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.text = text;
+        t.fontSize = size;
+        t.fontStyle = style;
+        t.alignment = align;
+        t.color = UiText;
+        t.raycastTarget = false;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+        return t;
+    }
+
+    public static void UiStretch(RectTransform r)
+    {
+        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+    }
+
+    public static void UiPlace(RectTransform r, Vector2 pos, Vector2 size)
+    {
+        r.anchoredPosition = pos; r.sizeDelta = size;
+    }
+
+    // ------------------------------------------------------------ session settings (Week 3)
+
+    /// <summary>
+    /// Loads Assets/Data/Session/SessionSettings.asset, creating it the first time (with Ayesha's P1 profile as the
+    /// provisional Trauma Bay patient). Values edited in the Inspector afterwards are kept.
+    /// </summary>
+    public static SessionSettings SessionSettingsAsset(SanaReport report)
+    {
+        string path = SanaPaths.SessionSettingsAsset;
+        var settings = AssetDatabase.LoadAssetAtPath<SessionSettings>(path);
+        if (settings != null) return settings;
+
+        SanaPaths.AssertOwned(path);
+        Directory.CreateDirectory(SanaPaths.SessionDataDir);
+        settings = ScriptableObject.CreateInstance<SessionSettings>();
+        settings.traumaPatient = AssetDatabase.LoadAssetAtPath<PatientVitalsProfile>(SanaPaths.TraumaPatientProfile);
+        if (settings.traumaPatient == null)
+            report.Warn($"Patient profile not found at {SanaPaths.TraumaPatientProfile}; SessionSettings has no Trauma Bay patient");
+        AssetDatabase.CreateAsset(settings, path);
+        AssetDatabase.SaveAssets();
+        report.Info($"Created {path}");
+        return settings;
     }
 
     // ------------------------------------------------------------ prefabs

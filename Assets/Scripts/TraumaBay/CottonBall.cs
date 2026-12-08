@@ -8,6 +8,8 @@ namespace ERResponder.TraumaBay
     /// grabbed by hand, only clamped by the forceps (<see cref="ForcepsClamp"/>).
     /// It goes Dry -> Soaked (dipped in pyodine) -> Used (dabbed on the wound), and its material
     /// changes at each step so the user can see which cotton balls are ready.
+    /// Week 3: released inside the clinical waste bin (<see cref="ClinicalWasteZone"/>) it is marked
+    /// disposed once and deactivated (never destroyed), and the forceps can no longer pick it up.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
@@ -29,8 +31,11 @@ namespace ERResponder.TraumaBay
         [Header("Events")]
         public UnityEvent onSoaked = new UnityEvent();
         public UnityEvent onUsed = new UnityEvent();
+        [Tooltip("Week 3: raised once when the ball is released inside the clinical waste bin.")]
+        public UnityEvent onDisposed = new UnityEvent();
 
         Rigidbody m_Body;
+        bool m_Disposed;
         Collider[] m_Colliders;
         Material[][] m_DryMaterials;
 
@@ -38,6 +43,9 @@ namespace ERResponder.TraumaBay
         public bool isDry => m_State == State.Dry;
         public bool isSoaked => m_State == State.Soaked;
         public bool isUsed => m_State == State.Used;
+
+        /// <summary>True once the ball has gone into the clinical waste. Independent of <see cref="state"/>.</summary>
+        public bool isDisposed => m_Disposed;
 
         public Material soakedMaterial { get => m_SoakedMaterial; set => m_SoakedMaterial = value; }
         public Material usedMaterial { get => m_UsedMaterial; set => m_UsedMaterial = value; }
@@ -150,6 +158,19 @@ namespace ERResponder.TraumaBay
             m_State = State.Used;
             ApplyLook();
             onUsed.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Marks the ball disposed. Returns false (and changes nothing) if it already was, so a ball is only
+        /// ever disposed once. Lets go of the forceps first if it is still clamped. Deactivating it is up to the caller.
+        /// </summary>
+        public bool MarkDisposed()
+        {
+            if (m_Disposed) return false;
+            m_Disposed = true;
+            if (clampedBy != null) clampedBy.Release();
+            onDisposed.Invoke();
             return true;
         }
 
