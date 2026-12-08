@@ -25,7 +25,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
-public static class AyeshaBuilder
+public static partial class AyeshaBuilder
 {
     const string DataDir = "Assets/Data/Patients";
     const string MatDir = "Assets/Materials/Ayesha";

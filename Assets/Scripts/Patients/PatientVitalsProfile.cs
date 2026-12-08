@@ -24,6 +24,11 @@ namespace ERResponder.Patients
         [Range(40, 260)] public int systolic = 120;
         [Range(20, 160)] public int diastolic = 80;
 
+        [Header("Breathing (breaths per minute)")]
+        [Range(4, 50)] public int respiratoryRate = 16;
+        [Tooltip("Uneven breathing, e.g. after a head injury.")]
+        public bool irregularBreathing;
+
         [Header("Penlight")]
         public PupilState pupils = PupilState.Reactive;
 

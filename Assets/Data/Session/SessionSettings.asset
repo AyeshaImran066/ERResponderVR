@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SessionSettings
   m_EditorClassIdentifier: Assembly-CSharp::ERResponder.Session.SessionSettings
   scenarioName: 'Trauma Bay: clean and dress a wound'
-  traumaPatient: {fileID: 11400000, guid: c73d575e49a7f254ea1eafeb38f43d42, type: 2}
+  traumaPatient: {fileID: 11400000, guid: 30d6c04599faa1e4bb303e1e1913c1ad, type: 2}
   showEndScreen: 1
   endScreenDistance: 1.1
   logSummary: 1

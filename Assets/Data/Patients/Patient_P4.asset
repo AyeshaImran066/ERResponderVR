@@ -19,6 +19,8 @@ MonoBehaviour:
   pulseBpm: 104
   systolic: 112
   diastolic: 72
+  respiratoryRate: 20
+  irregularBreathing: 0
   pupils: 0
   heartClip: {fileID: 8300000, guid: 33dda09fa1c7d314397add9eeb4b8d46, type: 3}
   lungClip: {fileID: 8300000, guid: 13a013c403869b34a90083e8d209e906, type: 3}
