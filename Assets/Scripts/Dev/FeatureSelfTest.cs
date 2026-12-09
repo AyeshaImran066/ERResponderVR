@@ -190,6 +190,11 @@ namespace ERResponder.Dev
             Check("Stethoscope snaps onto the chest", chest.isFilled && chest.occupant == stethInstrument);
             yield return new WaitForSeconds(0.8f);
             Check("Stethoscope is listening", stethoscope.isListening);
+            var headset = FindAnyObjectByType<StethoscopeHeadset>();
+            float neckDist = headset != null && Camera.main != null ? Vector3.Distance(headset.transform.position, Camera.main.transform.position) : -1f;
+            Check("Ear tubes detach from the chest piece and hang at the user's neck while listening",
+                  headset != null && !headset.transform.IsChildOf(stethInstrument.transform) && headset.isWorn && neckDist > 0f && neckDist < 0.6f,
+                  $"{neckDist:F2} m from the head");
             Check("Heart sound is this patient's clip and is playing", stethoscope.heartSource.isPlaying && stethoscope.heartSource.clip == sounds.heartClip,
                   stethoscope.heartSource.clip != null ? stethoscope.heartSource.clip.name : "no clip");
             Check("Lung sound is this patient's clip and is playing", stethoscope.lungSource.isPlaying && stethoscope.lungSource.clip == sounds.lungClip,
@@ -211,7 +216,11 @@ namespace ERResponder.Dev
                 Check("Sounds fade out and stop", !stethoscope.heartSource.isPlaying && !stethoscope.lungSource.isPlaying,
                       $"heart {stethoscope.heartSource.volume:F2}, lungs {stethoscope.lungSource.volume:F2}");
                 hand.EndManualInteraction();
-                yield return null;
+                yield return new WaitForSeconds(1.5f);
+                var hs = FindAnyObjectByType<StethoscopeHeadset>();
+                float restDist = hs != null ? Vector3.Distance(hs.transform.position, stethInstrument.transform.position) : -1f;
+                Check("Ear tubes go back beside the chest piece once it is put down",
+                      hs != null && !hs.isWorn && restDist >= 0f && restDist < 0.3f, $"{restDist:F2} m away");
             }
 
             // ---------- tutorial ----------
