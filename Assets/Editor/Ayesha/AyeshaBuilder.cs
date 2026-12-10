@@ -51,6 +51,7 @@ public static partial class AyeshaBuilder
         BuildPenlight();
         BuildTriageTags();
         BuildPatientAvatar();
+        VisualUpgrade();               // detailed patient, penlight and tag models (in place)
         AddToPersistentScene();
         BuildTestScene();
         AssetDatabase.SaveAssets();
@@ -661,6 +662,7 @@ public static partial class AyeshaBuilder
         BuildPenlight();
         BuildTriageTags();
         BuildPatientAvatar();
+        VisualUpgrade();               // detailed patient, penlight and tag models (in place)
         AddToPersistentScene();
         BuildTestScene();
         AssetDatabase.SaveAssets();
