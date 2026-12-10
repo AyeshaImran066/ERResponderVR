@@ -13,6 +13,8 @@ namespace ERResponder.Instruments
         [SerializeField] Transform m_To;
         [Tooltip("How far the tube sags between the two ends, in metres.")]
         [SerializeField, Range(0f, 0.3f)] float m_Sag = 0.05f;
+        [Tooltip("Caps the sag to this fraction of the distance between the ends, so a short tube does not droop through a table.")]
+        [SerializeField, Range(0.05f, 2f)] float m_SagPerMetre = 2f;
         [SerializeField, Range(2, 24)] int m_Segments = 12;
 
         LineRenderer m_Line;
@@ -20,6 +22,8 @@ namespace ERResponder.Instruments
 
         public Transform from { get => m_From; set => m_From = value; }
         public Transform to { get => m_To; set => m_To = value; }
+        public float sag { get => m_Sag; set => m_Sag = Mathf.Clamp(value, 0f, 0.3f); }
+        public float sagPerMetre { get => m_SagPerMetre; set => m_SagPerMetre = Mathf.Clamp(value, 0.05f, 2f); }
 
         void Awake() => Rebuild();
 
@@ -42,11 +46,12 @@ namespace ERResponder.Instruments
 
             Vector3 a = m_From.position;
             Vector3 b = m_To.position;
+            float sagNow = Mathf.Min(m_Sag, Vector3.Distance(a, b) * m_SagPerMetre);
             for (int i = 0; i < m_Points.Length; i++)
             {
                 float t = i / (float)(m_Points.Length - 1);
                 // Straight line plus a parabolic sag, so the tube hangs instead of cutting across.
-                m_Points[i] = Vector3.Lerp(a, b, t) + Vector3.down * (m_Sag * 4f * t * (1f - t));
+                m_Points[i] = Vector3.Lerp(a, b, t) + Vector3.down * (sagNow * 4f * t * (1f - t));
             }
             m_Line.SetPositions(m_Points);
         }

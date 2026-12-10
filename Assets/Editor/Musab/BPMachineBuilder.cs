@@ -95,24 +95,35 @@ public static class BPMachineBuilder
     /// <summary>
     /// Aneroid sphygmomanometer: a cuff that snaps onto the upper arm with the gauge mounted
     /// on it, and a separate bulb joined to the gauge by a tube that follows both ends.
+    /// Shapes are generated low-poly meshes (MusabMeshGen), well under the 2,000 triangle budget.
     /// </summary>
     static GameObject CreateBPMachine()
     {
         var navy = Mat("BPCuffNavy", new Color(0.13f, 0.20f, 0.38f), 0.25f);
+        var piping = Mat("BPCuffPiping", new Color(0.07f, 0.10f, 0.20f), 0.30f);
+        var velcro = Mat("BPCuffVelcro", new Color(0.55f, 0.57f, 0.60f), 0.05f);
         var black = Mat("BPBulbBlack", new Color(0.08f, 0.08f, 0.09f), 0.35f);
-        var face = Mat("BPGaugeFace", new Color(0.93f, 0.93f, 0.90f), 0.10f);
-        var bezel = Mat("BPGaugeBezel", new Color(0.20f, 0.21f, 0.23f), 0.55f);
+        var chrome = MusabMeshGen.Metal("BPGaugeBezel", new Color(0.78f, 0.80f, 0.83f), 0.85f, 0.9f);
         var red = Mat("BPNeedleRed", new Color(0.80f, 0.12f, 0.12f), 0.30f);
         var tubeMat = Mat("BPTubeGrey", new Color(0.16f, 0.16f, 0.18f), 0.40f);
+        const float zeroAngle = 0f, sweepAngle = -320f, maxMmHg = 300f;   // must match BPMachine's defaults
+        var dialTex = MusabMeshGen.DialTexture("BPDial", zeroAngle, sweepAngle, maxMmHg);
+        var face = MusabMeshGen.Textured("BPGaugeFace", dialTex, 0.25f);
 
         var root = new GameObject("BPMachine");
+        var flipFront = Quaternion.Euler(-90f, 0f, 0f);   // lathe +Y -> dial front (-Z)
+        var alongArm = Quaternion.Euler(0f, 0f, 90f);     // lathe +Y -> along the arm (X)
 
-        // --- cuff: a band that wraps the upper arm, open along X so it slips over the limb
+        // --- cuff: a padded band open along X so it slips over the limb, with stitched edges and a velcro strip
         var cuff = new GameObject("Cuff");
         cuff.transform.SetParent(root.transform);
-        var band = Shape(PrimitiveType.Cylinder, "CuffBand", cuff.transform,
-            Vector3.zero, new Vector3(0.118f, 0.070f, 0.118f), navy);
-        band.transform.localRotation = Quaternion.Euler(0f, 0f, 90f); // axis along X = along the arm
+        var bandMesh = MusabMeshGen.Lathe("BPCuffBand", new[] { new Vector2(0.053f, -0.07f), new Vector2(0.059f, -0.07f), new Vector2(0.0595f, -0.066f), new Vector2(0.0595f, 0.066f), new Vector2(0.059f, 0.07f), new Vector2(0.053f, 0.07f), new Vector2(0.053f, -0.07f) }, 20);
+        MusabMeshGen.Part("CuffBand", cuff.transform, bandMesh, navy, Vector3.zero, alongArm);
+        var edgeMesh = MusabMeshGen.Lathe("BPCuffEdge", new[] { new Vector2(0.0601f, -0.003f), new Vector2(0.0611f, -0.002f), new Vector2(0.0611f, 0.002f), new Vector2(0.0601f, 0.003f) }, 16);
+        MusabMeshGen.Part("EdgeA", cuff.transform, edgeMesh, piping, new Vector3(-0.0655f, 0f, 0f), alongArm);
+        MusabMeshGen.Part("EdgeB", cuff.transform, edgeMesh, piping, new Vector3(0.0655f, 0f, 0f), alongArm);
+        var velcroMesh = MusabMeshGen.Lathe("BPCuffVelcro", new[] { new Vector2(0.0594f, -0.052f), new Vector2(0.0601f, -0.052f), new Vector2(0.0601f, 0.052f), new Vector2(0.0594f, 0.052f) }, 6, 140f, 230f);
+        MusabMeshGen.Part("Velcro", cuff.transform, velcroMesh, velcro, Vector3.zero, alongArm);
 
         var cuffBody = cuff.AddComponent<Rigidbody>();
         cuffBody.mass = 0.25f;
@@ -123,41 +134,45 @@ public static class BPMachineBuilder
         cuffInstrument.kind = InstrumentKind.BloodPressureCuff;
 
         // --- gauge, mounted on the cuff so it stays readable once the cuff is on the arm
+        var stemMesh = MusabMeshGen.Lathe("BPGaugeStem", new[] { new Vector2(0f, 0f), new Vector2(0.006f, 0f), new Vector2(0.0045f, 0.004f), new Vector2(0.0045f, 0.024f), new Vector2(0f, 0.024f) }, 8);
+
         var gauge = new GameObject("Gauge");
         gauge.transform.SetParent(cuff.transform);
         gauge.transform.localPosition = new Vector3(0f, 0.085f, 0f);
         gauge.transform.localRotation = Quaternion.Euler(-35f, 0f, 0f); // tilted toward the user
 
-        var bezelGo = Shape(PrimitiveType.Cylinder, "Bezel", gauge.transform,
-            Vector3.zero, new Vector3(0.064f, 0.007f, 0.064f), bezel);
-        bezelGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // flat face toward -Z
-        Shape(PrimitiveType.Cylinder, "Dial", gauge.transform,
-            new Vector3(0f, 0f, -0.008f), new Vector3(0.056f, 0.002f, 0.056f), face)
-            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var bezelMesh = MusabMeshGen.Lathe("BPGaugeBezel", new[] { new Vector2(0f, 0f), new Vector2(0.031f, 0f), new Vector2(0.034f, 0.003f), new Vector2(0.034f, 0.011f), new Vector2(0.0315f, 0.0135f), new Vector2(0.0293f, 0.0105f), new Vector2(0.0293f, 0.007f), new Vector2(0f, 0.007f) }, 24);
+        MusabMeshGen.Part("Bezel", gauge.transform, bezelMesh, chrome, Vector3.zero, flipFront);
+        // Mounting post behind the face (+Z), running down into the cuff.
+        MusabMeshGen.Part("GaugeStem", gauge.transform, stemMesh, chrome, new Vector3(0f, -0.02f, 0.006f), Quaternion.Euler(180f, 0f, 0f));
+        MusabMeshGen.Part("Dial", gauge.transform, MusabMeshGen.Disc("BPGaugeDial", 0.0293f, 28), face, new Vector3(0f, 0f, -0.0075f), Quaternion.identity);
 
-        // Needle pivots about its local Z, which is the dial's axis.
+        // Needle pivots about its local Z, which is the dial's axis; it points along +Y at 0 mmHg.
         var pivot = new GameObject("NeedlePivot");
         pivot.transform.SetParent(gauge.transform);
-        pivot.transform.localPosition = new Vector3(0f, 0f, -0.012f);
+        pivot.transform.localPosition = new Vector3(0f, 0f, -0.0085f);
         pivot.transform.localRotation = Quaternion.identity;
         Shape(PrimitiveType.Cube, "NeedleBody", pivot.transform,
-            new Vector3(0f, 0.011f, 0f), new Vector3(0.0035f, 0.024f, 0.0015f), red);
-        Shape(PrimitiveType.Cylinder, "NeedleHub", gauge.transform,
-            new Vector3(0f, 0f, -0.013f), new Vector3(0.008f, 0.002f, 0.008f), bezel)
-            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            new Vector3(0f, 0.0105f, 0f), new Vector3(0.0022f, 0.0245f, 0.0008f), red);
+        Shape(PrimitiveType.Cube, "NeedleTail", pivot.transform,
+            new Vector3(0f, -0.004f, 0f), new Vector3(0.0035f, 0.007f, 0.0008f), red);
+        var hubMesh = MusabMeshGen.Lathe("BPGaugeHub", new[] { new Vector2(0f, 0f), new Vector2(0.0035f, 0f), new Vector2(0.0035f, 0.0012f), new Vector2(0.002f, 0.0022f), new Vector2(0f, 0.0025f) }, 10);
+        MusabMeshGen.Part("NeedleHub", gauge.transform, hubMesh, chrome, new Vector3(0f, 0f, -0.0089f), flipFront);
 
         var cuffPort = new GameObject("TubePort");
         cuffPort.transform.SetParent(cuff.transform);
         cuffPort.transform.localPosition = new Vector3(0f, -0.055f, 0.03f);
 
-        // --- bulb, held in the free hand
+        // --- bulb, held in the free hand: an egg of rubber with a metal release valve on top
         var bulb = new GameObject("Bulb");
         bulb.transform.SetParent(root.transform);
         bulb.transform.localPosition = new Vector3(0.18f, -0.10f, 0f);
-        var bulbBody = Shape(PrimitiveType.Sphere, "BulbBody", bulb.transform,
-            Vector3.zero, new Vector3(0.048f, 0.062f, 0.048f), black);
-        Shape(PrimitiveType.Cylinder, "Valve", bulb.transform,
-            new Vector3(0f, 0.042f, 0f), new Vector3(0.016f, 0.012f, 0.016f), bezel);
+        var bulbMesh = MusabMeshGen.Lathe("BPBulb", new[] { new Vector2(0f, -0.033f), new Vector2(0.01f, -0.0315f), new Vector2(0.0175f, -0.0265f), new Vector2(0.0225f, -0.018f), new Vector2(0.0245f, -0.007f), new Vector2(0.0242f, 0.004f), new Vector2(0.0222f, 0.014f), new Vector2(0.018f, 0.022f), new Vector2(0.0125f, 0.0285f), new Vector2(0.0082f, 0.0325f), new Vector2(0.0078f, 0.036f), new Vector2(0f, 0.036f) }, 14);
+        var bulbBody = MusabMeshGen.Part("BulbBody", bulb.transform, bulbMesh, black, Vector3.zero, Quaternion.identity);
+        var valveMesh = MusabMeshGen.Lathe("BPValve", new[] { new Vector2(0f, 0f), new Vector2(0.0075f, 0f), new Vector2(0.0075f, 0.008f), new Vector2(0.0055f, 0.01f), new Vector2(0.0055f, 0.02f), new Vector2(0f, 0.02f) }, 10);
+        MusabMeshGen.Part("Valve", bulb.transform, valveMesh, chrome, new Vector3(0f, 0.035f, 0f), Quaternion.identity);
+        var screwMesh = MusabMeshGen.Lathe("BPValveScrew", new[] { new Vector2(0f, 0f), new Vector2(0.0058f, 0f), new Vector2(0.0058f, 0.005f), new Vector2(0f, 0.005f) }, 8);
+        MusabMeshGen.Part("ValveScrew", bulb.transform, screwMesh, chrome, new Vector3(0.0055f, 0.040f, 0f), Quaternion.Euler(0f, 0f, -90f));
 
         var bulbRb = bulb.AddComponent<Rigidbody>();
         bulbRb.mass = 0.12f;
@@ -167,7 +182,7 @@ public static class BPMachineBuilder
 
         var bulbPort = new GameObject("TubePort");
         bulbPort.transform.SetParent(bulb.transform);
-        bulbPort.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+        bulbPort.transform.localPosition = new Vector3(0f, 0.055f, 0f);
 
         // --- tube between the two, redrawn every frame so it follows both ends
         var tube = new GameObject("Tube", typeof(LineRenderer));
@@ -176,6 +191,7 @@ public static class BPMachineBuilder
         line.sharedMaterial = tubeMat;
         line.widthMultiplier = 0.007f;
         line.numCapVertices = 2;
+        line.numCornerVertices = 2;
         line.shadowCastingMode = ShadowCastingMode.Off;
         line.receiveShadows = false;
         line.textureMode = LineTextureMode.Stretch;
