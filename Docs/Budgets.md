@@ -9,7 +9,7 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | HospitalBed | Bed / trolley / prop | 440 | 5,000 | yes |
 | MedicalTrolley | Bed / trolley / prop | 544 | 5,000 | yes |
 | PyodineBowl | Bed / trolley / prop | 502 | 5,000 | yes |
-| WasteBin | Bed / trolley / prop | 332 | 5,000 | yes |
+| WasteBin | Bed / trolley / prop | 334 | 5,000 | yes |
 | WoundSite | Bed / trolley / prop | 160 | 5,000 | yes |
 | TutorialStation | Bed / trolley / prop | 24 | 5,000 | yes |
 | Bandage | Instrument | 120 | 2,000 | yes |
@@ -17,7 +17,7 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | CottonBall | Instrument | 320 | 2,000 | yes |
 | Forceps | Instrument | 140 | 2,000 | yes |
 | Gloves | Instrument | 328 | 2,000 | yes |
-| PulseOximeter | Instrument | 116 | 2,000 | yes |
+| PulseOximeter | Instrument | 804 | 2,000 | yes |
 | Penlight | Instrument | 840 | 2,000 | yes |
 | Stethoscope | Instrument | 660 | 2,000 | yes |
 | TriageTag_Black | Instrument | 420 | 2,000 | yes |
@@ -34,9 +34,9 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | Scene | Mesh renderers | Triangles |
 |---|---:|---:|
 | ER_Persistent | 18 | 21,436 |
-| ER_TriageBay | 308 | 49,352 |
-| ER_Corridor | 5 | 60 |
-| ER_TraumaBay | 110 | 15,002 |
+| ER_TriageBay | 215 | 51,614 |
+| ER_Corridor | 13 | 348 |
+| ER_TraumaBay | 127 | 18,108 |
 
 ## Textures (outside Assets/Samples)
 
@@ -45,16 +45,21 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | Materials/Instruments/Textures/BPDial.png | 256×256 | 256 | true | yes |
 | Scenes/ER_TriageBay/Lightmap-0_comp_light.exr | 64×64 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/Lightmap-1_comp_light.exr | 64×64 | 2048 | true | baked lightmap |
-| Scenes/ER_TriageBay/Lightmap-2_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
+| Scenes/ER_TriageBay/Lightmap-2_comp_light.exr | 64×64 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/Lightmap-3_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
-| Scenes/ER_TriageBay/Lightmap-4_comp_light.exr | 64×64 | 2048 | true | baked lightmap |
+| Scenes/ER_TriageBay/Lightmap-4_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/Lightmap-5_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
-| Scenes/ER_TriageBay/Lightmap-6_comp_light.exr | 64×64 | 2048 | true | baked lightmap |
+| Scenes/ER_TriageBay/Lightmap-6_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
+| Scenes/ER_TriageBay/Lightmap-7_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/ReflectionProbe-0.exr | 128×128 | 2048 | true | baked lightmap |
+| Textures/Ayesha/ClinicalWasteLabel.png | 256×256 | 512 | true | yes |
+| Textures/Ayesha/GauzeWeave.png | 64×64 | 64 | true | yes |
 | Textures/Ayesha/GownPrint.png | 64×64 | 64 | true | yes |
+| Textures/Ayesha/KeepClearHatch.png | 128×128 | 128 | true | yes |
 | Textures/Ayesha/TriageTag_Black.png | 256×512 | 512 | true | yes |
 | Textures/Ayesha/TriageTag_Green.png | 256×512 | 512 | true | yes |
 | Textures/Ayesha/TriageTag_Red.png | 256×512 | 512 | true | yes |
 | Textures/Ayesha/TriageTag_Yellow.png | 256×512 | 512 | true | yes |
+| Textures/Ayesha/VinylSpeckle.png | 256×256 | 256 | true | yes |
 
 **All prefabs and textures are within budget.**
