@@ -132,6 +132,36 @@ public static partial class AyeshaBuilder
                 if (e.name == "Iris") { var r = e.GetComponent<MeshRenderer>(); r.sharedMaterial = iris; irisR.Add(r); }
             }
 
+            // Merge the parts by material so each patient is a handful of draw calls, not ~45.
+            // The torso stays separate (breathing scales it); long hair and beard stay separate (toggled per patient).
+            Renderer Merge(string name, List<Renderer> parts, Material mat)
+            {
+                var keep = parts.Where(r => r != null && r.transform != torso).ToList();
+                if (keep.Count < 2) return keep.FirstOrDefault();
+                var ci = keep.Select(r => new CombineInstance
+                {
+                    mesh = r.GetComponent<MeshFilter>().sharedMesh,
+                    transform = body.worldToLocalMatrix * r.transform.localToWorldMatrix,
+                }).ToArray();
+                var combined = new Mesh { name = name };
+                combined.CombineMeshes(ci, true, true);
+                combined.RecalculateBounds();
+                foreach (var r in keep) { meshes.Remove(r.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(r.gameObject); }
+                meshes.Add(combined);
+                var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(body, false);
+                go.GetComponent<MeshFilter>().sharedMesh = combined;
+                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
+                return mr;
+            }
+            var sheetParts = body.GetComponentsInChildren<MeshRenderer>().Where(r => r.sharedMaterial == sheet).Cast<Renderer>().ToList();
+            Merge("Sheet And Legs", sheetParts, sheet);
+            skinR = new List<Renderer> { Merge("Skin", skinR, skin) };
+            hairR = new List<Renderer> { Merge("Hair", hairR, hair) };
+            lipR = new List<Renderer> { Merge("Lips", lipR, lips) };
+            var gownParts = gownR.Where(r => r.transform != torso).ToList();
+            gownR = new List<Renderer> { torsoR, Merge("Gown Sleeves", gownParts, gown) };
+
             var look = root.GetComponent<PatientAppearance>();
             if (look == null) look = root.AddComponent<PatientAppearance>();
             look.patient = root.GetComponent<PatientVitals>();

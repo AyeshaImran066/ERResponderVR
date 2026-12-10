@@ -38,6 +38,9 @@ public static partial class AyeshaBuilder
         UpdateBreathingRates();
         var p5 = TraumaPatientProfile();
         BuildMonitorPrefab();
+        RoomSurfaces();                // floor and wall finishes (materials)
+        UpgradeOximeter();             // Maheen: rounded oximeter with a bezelled screen
+        TraumaToolDetails();           // Sana: metal, labels and textures on the Trauma Bay tools
         FinishTriageBay();
         FinishCorridor();
         FinishTraumaBay(p5);
@@ -188,6 +191,7 @@ public static partial class AyeshaBuilder
             t.transform.SetPositionAndRotation(new Vector3(-1.3f, 0f, 0.72f), Quaternion.Euler(0, -60f, 0));
         }
 
+        TriageBayDetails(extras);
         Save(scene);
     }
 
@@ -216,6 +220,7 @@ public static partial class AyeshaBuilder
         brt.position = new Vector3(0, 2.25f, 1.45f);
         brt.rotation = Quaternion.Euler(0, 180, 0);
         back.GetComponentInChildren<Text>().text = "TRIAGE BAY";
+        CorridorDetails(extras);
         Save(scene);
     }
 
@@ -261,6 +266,7 @@ public static partial class AyeshaBuilder
         SetRoomStatic(table.gameObject);
         AddMonitor(table, new Vector3(0, 0.75f, 0), avatar.GetComponent<PatientVitals>(), room.TransformPoint(new Vector3(0.75f, 1.5f, 0.55f)));
 
+        TraumaBayDetails(extras);
         Save(scene);
     }
 

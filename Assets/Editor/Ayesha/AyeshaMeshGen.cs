@@ -107,7 +107,9 @@ public static class AyeshaMeshGen
     public static Mesh RoundedBox(string name, Vector3 size, float radius, int div = 6, Vector2? uvScale = null)
     {
         var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-        Vector3 h = size / 2f; Vector3 inner = new Vector3(Mathf.Max(0, h.x - radius), Mathf.Max(0, h.y - radius), Mathf.Max(0, h.z - radius));
+        Vector3 h = size / 2f;
+        radius = Mathf.Min(radius, Mathf.Min(h.x, Mathf.Min(h.y, h.z)) * 0.999f);   // a radius past half the thickness would inflate thin plates
+        Vector3 inner = new Vector3(Mathf.Max(0, h.x - radius), Mathf.Max(0, h.y - radius), Mathf.Max(0, h.z - radius));
         Vector2 us = uvScale ?? Vector2.one;
         Vector3[] faceN = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         foreach (var fn in faceN)
@@ -208,6 +210,17 @@ public static class AyeshaMeshGen
         m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);
         FixWinding(m);
         m.RecalculateBounds();
+        m.RecalculateTangents();
+        return m;
+    }
+
+    /// <summary>Turns a mesh inside out (normals and faces), e.g. so the inside of a basin is the visible side.</summary>
+    public static Mesh Flip(Mesh m)
+    {
+        var n = m.normals;
+        for (int i = 0; i < n.Length; i++) n[i] = -n[i];
+        m.normals = n;
+        FixWinding(m);
         m.RecalculateTangents();
         return m;
     }
