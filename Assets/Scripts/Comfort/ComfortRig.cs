@@ -85,8 +85,21 @@ namespace ERResponder.Comfort
                 if (wd.GetComponent<DressingHint>() == null) wd.gameObject.AddComponent<DressingHint>();
             }
 
+            // Bedside boxes and the tutorial panel were too small to read in the headset: make them 1.6x larger.
+            foreach (var box in FindObjectsByType<ERResponder.UI.BedsideUIBox>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                EnlargePanel(box.GetComponentInParent<Canvas>());
+            foreach (var tut in FindObjectsByType<ERResponder.UI.TutorialStation>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                EnlargePanel(tut.GetComponentInChildren<Canvas>(true));
+
             ItemRespawner.AddToAll();
             WristGuide.EnsureOnLeftController();
+        }
+
+        static void EnlargePanel(Canvas canvas)
+        {
+            if (canvas == null || canvas.renderMode != RenderMode.WorldSpace || canvas.GetComponent<PanelEnlarged>() != null) return;
+            canvas.gameObject.AddComponent<PanelEnlarged>();
+            canvas.transform.localScale *= 1.6f;
         }
 
         // A teleport moves the rig in one step. If the body ends up inside something solid, go back.
@@ -134,6 +147,9 @@ namespace ERResponder.Comfort
             return false;
         }
     }
+
+    /// <summary>Marks a panel that has already been enlarged.</summary>
+    public class PanelEnlarged : MonoBehaviour { }
 
     /// <summary>Shows the wound-dressing refusal message on the floating panel.</summary>
     public class DressingHint : MonoBehaviour
