@@ -19,6 +19,7 @@ namespace ERResponder.Comfort
         const float k_FarDelay = 6f;       // seconds out of reach before it returns
         float m_FarSince = -1f;
         BandageDressing m_Bandage;
+        bool m_Floating, m_WasSelected;
 
         XRGrabInteractable m_Grab;
         Rigidbody m_Body;
@@ -49,7 +50,14 @@ namespace ERResponder.Comfort
         void Update()
         {
             if (m_Grab == null) return;
-            if (m_Grab.isSelected || (m_Bandage != null && m_Bandage.isApplied)) { m_LostSince = -1f; m_FarSince = -1f; return; }
+            if (m_Grab.isSelected) m_WasSelected = true;
+            // A tool brought back to the user hovers until it is picked up and let go; then physics resume.
+            if (m_Floating && m_WasSelected && !m_Grab.isSelected)
+            {
+                m_Floating = false;
+                if (m_Body != null) { m_Body.isKinematic = false; m_Body.useGravity = true; }
+            }
+            if (m_Grab.isSelected || m_Floating || (m_Bandage != null && m_Bandage.isApplied)) { m_LostSince = -1f; m_FarSince = -1f; return; }
 
             // Out of reach (fell into or behind something, or was thrown): come back after a few seconds.
             var cam = Camera.main;
@@ -68,14 +76,28 @@ namespace ERResponder.Comfort
             }
             m_FarSince = -1f;
 
+            // Bring it back in front of the user, at chest height, where it can be seen and grabbed.
+            Vector3 pos = m_HomePosition;
+            Quaternion rot = m_HomeRotation;
+            var head = Camera.main;
+            if (head != null)
+            {
+                Vector3 flat = head.transform.forward; flat.y = 0f;
+                flat = flat.sqrMagnitude < 0.01f ? Vector3.forward : flat.normalized;
+                pos = head.transform.position + flat * 0.5f + Vector3.down * 0.35f;
+                rot = Quaternion.LookRotation(flat, Vector3.up);
+                m_Floating = true;
+                m_WasSelected = false;
+            }
             if (m_Body != null)
             {
                 m_Body.linearVelocity = Vector3.zero;
                 m_Body.angularVelocity = Vector3.zero;
-                m_Body.position = m_HomePosition;
-                m_Body.rotation = m_HomeRotation;
+                if (m_Floating) { m_Body.useGravity = false; m_Body.isKinematic = true; }
+                m_Body.position = pos;
+                m_Body.rotation = rot;
             }
-            transform.SetPositionAndRotation(m_HomePosition, m_HomeRotation);
+            transform.SetPositionAndRotation(pos, rot);
             m_LostSince = -1f;
         }
     }
