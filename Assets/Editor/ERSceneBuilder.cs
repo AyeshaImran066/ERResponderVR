@@ -187,10 +187,10 @@ public static class ERSceneBuilder
 
     static void ConfigureTurning(GameObject rig)
     {
-        // Snap turn in 45 degree steps on the thumbstick, no 180 turn-around.
+        // Snap turn in 15 degree steps on the thumbstick, no 180 turn-around.
         foreach (var snap in rig.GetComponentsInChildren<SnapTurnProvider>(true))
         {
-            snap.turnAmount = 45f;
+            snap.turnAmount = 15f;
             snap.enableTurnAround = false;
             EditorUtility.SetDirty(snap);
         }

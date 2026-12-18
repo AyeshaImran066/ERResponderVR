@@ -145,7 +145,7 @@ namespace ERResponder.UI
             else if (chest != null && !chest.isFilled && !m_SocketLabels.ContainsKey(chest))
                 m_Box.SetPrompt("Place the stethoscope on the chest and listen.");
             else
-                m_Box.SetPrompt("Readings complete. Assign a triage tag.");
+                m_Box.SetPrompt("Readings complete. Take a tag from the rack and put it on the LEFT WRIST. Raise your left hand to see the colour guide.");
         }
     }
 }
