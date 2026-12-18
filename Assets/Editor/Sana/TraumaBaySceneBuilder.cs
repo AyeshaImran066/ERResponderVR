@@ -17,6 +17,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using M = SanaBuildUtil.Mats;
 
 public static class TraumaBaySceneBuilder
@@ -187,7 +188,21 @@ public static class TraumaBaySceneBuilder
         SanaBuildUtil.Shape(PrimitiveType.Cube, "Wall_South_Right", parent, new Vector3(door / 2f + side / 2f, h / 2f, z), new Vector3(side, h, t), M.Wall, true);
         SanaBuildUtil.Shape(PrimitiveType.Cube, "Door_Lintel", parent, new Vector3(0f, (doorH + h) / 2f, z), new Vector3(door, h - doorH, t), M.Wall, true);
 
+        BuildTeleportArea(parent);
         SanaBuildUtil.SetStatic(parent.gameObject);
+    }
+
+    /// <summary>
+    /// Teleport targets as thin solid boxes 2 mm above the floor. The floor cube itself is not a target, because it
+    /// runs under the walls and the bed (see TraumaBayLayout.TeleportAreas).
+    /// </summary>
+    static void BuildTeleportArea(Transform parent)
+    {
+        var go = SanaBuildUtil.Group("TeleportArea", parent);
+        foreach (var r in TraumaBayLayout.TeleportAreas)
+            SanaBuildUtil.Box(go, new Vector3(r.center.x, 0.001f, r.center.y), new Vector3(r.width, 0.002f, r.height));
+        var area = go.AddComponent<TeleportationArea>();   // uses every collider on this object
+        area.interactionLayers = 1 << TraumaBayLayout.TeleportInteractionLayer;
     }
 
     // ------------------------------------------------------------ furniture and instruments
@@ -292,6 +307,11 @@ public static class TraumaBaySceneBuilder
             var t = SanaBuildUtil.FindDeep(room.transform, name);
             report.Check(t != null && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject), $"has prefab instance {name}");
         }
+
+        var areas = Find<TeleportationArea>();
+        report.Check(areas.Length == 1 && areas[0].GetComponents<BoxCollider>().Length == TraumaBayLayout.TeleportAreas.Length &&
+                     (areas[0].interactionLayers.value & (1 << TraumaBayLayout.TeleportInteractionLayer)) != 0,
+            $"has one TeleportationArea ({areas.Length}) on the Teleport interaction layer, kept clear of walls and furniture");
 
         // Week 3: procedure flow, ending screen and session wiring.
         var procs = Find<TraumaBayProcedure>();

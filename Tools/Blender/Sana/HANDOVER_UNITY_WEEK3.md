@@ -72,7 +72,7 @@ hover filter**. The Interaction Manager asks it before every hover and selection
 (`XRInteractionManager.IsSelectPossible` → `IXRSelectInteractor.CanSelect`), so a resting bandage is never selected
 at all. The filter lets a bandage through only:
 - while a hand is holding it (for the hover preview and the green outline), or
-- within **Release Window Seconds** (0.5 s, real time) after a hand let go of it, recorded by
+- within **Release Window Seconds** (1.5 s, real time; 0.5 s was too strict on Quest controllers) after a hand let go of it, recorded by
   `BandageDressing.lastHandReleaseTime`, and only if that release came **after** the socket was switched on.
 
 A bandage the socket already holds always passes. Otherwise XRI, which re-checks the filter every frame, would
@@ -83,8 +83,9 @@ The frame after the snap, the bandage is fixed in that exact pose:
 - Its XRGrabInteractable is turned off, so it can't be grabbed or applied again.
 
 Bringing the bandage to the wound **before** it's clean gives a red outline, a buzz, a double haptic buzz and
-`WoundDressing.onWrongStep` (*"Clean the wound with pyodine-soaked cotton before applying the dressing."*).
-These messages, like Week 2's `WoundSite.onWrongStep`, aren't shown in a bedside box: that needs Musab's binder.
+`WoundDressing.onWrongStep` (*"Clean the wound first before applying the bandage."*). That message also shows on Musab's
+floating step panel (see QUEST2_FIX_HANDOVER.md). Neither it nor Week 2's `WoundSite.onWrongStep` is shown in a bedside
+box: that needs Musab's binder.
 
 ## SessionData
 
@@ -206,7 +207,7 @@ dipping). They must behave exactly as before.
 1. `Logs/SanaBuildReport.txt`, and any Console warnings starting with `[WoundSite]`, `[WoundDressing]`, `[BandageDressing]`, `[ClinicalWasteZone]`, `[TraumaBayProcedure]`, `[SessionData]` or `[SessionEndScreen]`.
 2. Whether touching the wound is easy, and the **Contact Tolerance** you ended up with.
    Also whether a normal "let go over the wound" always snaps the bandage. If it sometimes doesn't, raise
-   **Release Window Seconds** on WoundDressing (default 0.5 s) and tell Sana the value.
+   **Release Window Seconds** on WoundDressing (default 1.5 s) and tell Sana the value.
 3. Whether the bin opening is easy to hit (the box is 22 × 22 cm, up to 12 cm above the rim).
 4. A screenshot of the applied dressing. Is the pad side down, flat, and covering the wound?
 5. A screenshot of the ending screen. Is the text readable in the headset?

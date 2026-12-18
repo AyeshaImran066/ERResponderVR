@@ -72,7 +72,7 @@ public static class SanaTestSceneBuilder
     }
 
     // Same rig setup as ER_Persistent (ERSceneBuilder) and Test_Musab: starter XR Origin, the
-    // team's virtual hands on both controllers, 45 degree snap turn, simulator tagged EditorOnly.
+    // team's virtual hands on both controllers, 15 degree snap turn, simulator tagged EditorOnly.
     static void BuildRig(Vector3 position, float yaw, SanaReport report)
     {
         var rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SanaPaths.RigOriginPrefab);
@@ -111,7 +111,7 @@ public static class SanaTestSceneBuilder
     {
         foreach (var snap in rig.GetComponentsInChildren<SnapTurnProvider>(true))
         {
-            snap.turnAmount = 45f;
+            snap.turnAmount = 15f;   // same as the team rig (ERSceneBuilder)
             snap.enableTurnAround = false;
         }
         foreach (var mb in rig.GetComponentsInChildren<MonoBehaviour>(true))

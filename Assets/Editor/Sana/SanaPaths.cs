@@ -93,6 +93,18 @@ public static class TraumaBayLayout
     public static readonly Vector3 StandPoint = new Vector3(0.75f, 0f, 0.55f);
     public const float StandYaw = -90f;
 
+    /// <summary>
+    /// Where the user may teleport (room-local x/z rectangles). Each stays 0.3 m clear of the walls, bed, trolley and
+    /// bin, and off the sink unit, so a teleport never ends inside something. The doorway joins the corridor's floor.
+    /// </summary>
+    public static readonly Rect[] TeleportAreas =
+    {
+        new Rect(-0.30f, -2.05f, 0.60f, 0.35f),   // through the door
+        new Rect(-1.10f, -1.70f, 2.80f, 0.90f),   // in front of the bed and trolley
+        new Rect(0.78f, 0.42f, 0.92f, 0.42f),     // beside the patient's right arm, between trolley and bin
+    };
+    public const int TeleportInteractionLayer = 31;   // "Teleport": the only layer the rig's Teleport Interactor uses
+
     // Heights (metres)
     public const float BedMattressTop = 0.80f;   // README: beds about 0.8 m
     public const float TrolleyTop = 0.85f;

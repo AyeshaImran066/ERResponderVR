@@ -6,6 +6,7 @@ using System.Linq;
 using ERResponder.Core;
 using ERResponder.Dev;
 using ERResponder.Rig;
+using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -162,7 +163,7 @@ public static class ERSceneBuilder
         rig.transform.position = Vector3.zero;
         AttachHand(rig, "Left Controller", leftHand);
         AttachHand(rig, "Right Controller", rightHand);
-        ConfigureTurning(rig);
+        ConfigureRig(rig);
 
         // Device simulator (editor only; stripped from builds by the EditorOnly tag)
         var sim = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(SimulatorPrefab));
@@ -185,6 +186,21 @@ public static class ERSceneBuilder
         hand.transform.localRotation = Quaternion.identity;
     }
 
+    /// <summary>Comfort settings of the rig. Also applied in place to the saved ER_Persistent (Ayesha > 6).</summary>
+    internal static void ConfigureRig(GameObject rig)
+    {
+        ConfigureTurning(rig);
+
+        // Same values as ComfortRig keeps at runtime: the view starts 1.6 m above the floor whether the user sits or
+        // stands. After changing between sitting and standing, recentre the headset.
+        var origin = rig.GetComponent<XROrigin>();
+        if (origin == null) { Debug.LogError("[ERSceneBuilder] No XROrigin on the rig"); return; }
+        origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Device;
+        origin.CameraYOffset = 1.6f;
+        EditorUtility.SetDirty(origin);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(origin);
+    }
+
     static void ConfigureTurning(GameObject rig)
     {
         // Snap turn in 15 degree steps on the thumbstick, no 180 turn-around.
@@ -193,6 +209,7 @@ public static class ERSceneBuilder
             snap.turnAmount = 15f;
             snap.enableTurnAround = false;
             EditorUtility.SetDirty(snap);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(snap);
         }
         // Make sure the starter rig uses snap turn rather than smooth turn.
         foreach (var mb in rig.GetComponentsInChildren<MonoBehaviour>(true))

@@ -45,6 +45,25 @@ public static class MaheenLayout
     // Trolley at the far end of the aisle, facing the door.
     public static readonly Vector3 TrolleyPosition = new Vector3(0f, 0f, -2.9f);
     public const float TrolleyTop = 0.80f;
+
+    // Where the user may teleport (world x/z rectangles). Each stays 0.3 m clear of walls, beds, trolley, sink
+    // cabinet (which has no collider) and the tutorial stand
+    // (one strip is closer to the cabinet, see below); the floor itself runs under them, so it is solid but not a teleport target.
+    public static readonly Rect[] TriageTeleportAreas =
+    {
+        new Rect(-0.30f, -2.30f, 0.60f, 2.66f),   // aisle between the beds
+        new Rect(-0.60f, 0.36f, 1.65f, 0.54f),    // inside the door and beside Patient 2, up to the sink cabinet
+        new Rect(1.05f, 0.36f, 0.65f, 0.10f),     // beside Patient 2's chest, to reach the eyes: only 0.14 m from the cabinet
+        new Rect(-2.40f, 0.50f, 0.56f, 0.40f),    // beside Patient 1's head
+        new Rect(-0.30f, 0.90f, 0.60f, 0.35f),    // through the door
+    };
+    public static readonly Rect[] CorridorTeleportAreas =
+    {
+        new Rect(-0.30f, 1.25f, 0.60f, 0.35f),    // Triage Bay door
+        new Rect(-0.50f, 1.60f, 1.00f, 2.00f),    // corridor
+        new Rect(-0.30f, 3.60f, 0.60f, 0.35f),    // Trauma Bay door
+    };
+    public const int TeleportInteractionLayer = 31;   // "Teleport": the only layer the rig's Teleport Interactor uses
 }
 
 public static class MaheenRoomsBuilder
@@ -113,6 +132,7 @@ public static class MaheenRoomsBuilder
         var shell = Group("Shell", env);
         shell.localPosition = MaheenLayout.TriageCenter;
         BuildRoomShell(shell, MaheenLayout.TriageWidthX, MaheenLayout.TriageDepthZ, doorNorth: true, doorSouth: false);
+        BuildTeleportArea(shell, MaheenLayout.TriageTeleportAreas);
         SetStatic(shell.gameObject);
 
         // Beds, patients and bedside boxes.
@@ -247,8 +267,8 @@ public static class MaheenRoomsBuilder
         var wallMat = Mat("Wall", new Color(0.88f, 0.91f, 0.92f), 0.1f);
         var stripe = Mat("GuideStripe", new Color(0.20f, 0.55f, 0.85f), 0.2f);
         // Floor runs 5 cm into each doorway so there is no gap at the thresholds.
-        var floor = Shape(PrimitiveType.Cube, "Floor", shell, new Vector3(0f, -0.05f, 0f), new Vector3(w + 2 * t, 0.1f, length + 0.1f), floorMat, solid: true);
-        floor.AddComponent<TeleportationArea>();
+        Shape(PrimitiveType.Cube, "Floor", shell, new Vector3(0f, -0.05f, 0f), new Vector3(w + 2 * t, 0.1f, length + 0.1f), floorMat, solid: true);
+        BuildTeleportArea(shell, MaheenLayout.CorridorTeleportAreas);
         Shape(PrimitiveType.Cube, "Wall_West", shell, new Vector3(-w / 2f - t / 2f, h / 2f, 0f), new Vector3(t, h, length), wallMat, solid: true);
         Shape(PrimitiveType.Cube, "Wall_East", shell, new Vector3(w / 2f + t / 2f, h / 2f, 0f), new Vector3(t, h, length), wallMat, solid: true);
         Shape(PrimitiveType.Cube, "Ceiling", shell, new Vector3(0f, h + 0.05f, 0f), new Vector3(w + 2 * t, 0.1f, length), wallMat, solid: true);
@@ -284,13 +304,27 @@ public static class MaheenRoomsBuilder
         var floorMat = Mat("Floor", new Color(0.62f, 0.66f, 0.66f), 0.25f);
         var wallMat = Mat("Wall", new Color(0.88f, 0.91f, 0.92f), 0.1f);
 
-        var floor = Shape(PrimitiveType.Cube, "Floor", parent, new Vector3(0f, -0.05f, 0f), new Vector3(w + 2 * t, 0.1f, d + 2 * t), floorMat, solid: true);
-        floor.AddComponent<TeleportationArea>();
+        Shape(PrimitiveType.Cube, "Floor", parent, new Vector3(0f, -0.05f, 0f), new Vector3(w + 2 * t, 0.1f, d + 2 * t), floorMat, solid: true);
         Shape(PrimitiveType.Cube, "Ceiling", parent, new Vector3(0f, h + 0.05f, 0f), new Vector3(w + 2 * t, 0.1f, d + 2 * t), wallMat, solid: true);
         Shape(PrimitiveType.Cube, "Wall_West", parent, new Vector3(-w / 2f - t / 2f, h / 2f, 0f), new Vector3(t, h, d), wallMat, solid: true);
         Shape(PrimitiveType.Cube, "Wall_East", parent, new Vector3(w / 2f + t / 2f, h / 2f, 0f), new Vector3(t, h, d), wallMat, solid: true);
         EndWall(parent, "North", d / 2f + t / 2f, w, doorNorth, wallMat);
         EndWall(parent, "South", -d / 2f - t / 2f, w, doorSouth, wallMat);
+    }
+
+    /// <summary>Teleport targets: thin invisible boxes 2 mm above the solid floor, only where a person fits.</summary>
+    static void BuildTeleportArea(Transform shell, Rect[] areas)
+    {
+        var go = new GameObject("TeleportArea");
+        go.transform.SetParent(shell, false);
+        foreach (var r in areas)
+        {
+            var box = go.AddComponent<BoxCollider>();
+            box.center = shell.InverseTransformPoint(new Vector3(r.center.x, 0.001f, r.center.y));
+            box.size = new Vector3(r.width, 0.002f, r.height);
+        }
+        var area = go.AddComponent<TeleportationArea>();   // uses every collider on this object
+        area.interactionLayers = 1 << MaheenLayout.TeleportInteractionLayer;
     }
 
     static void EndWall(Transform parent, string name, float z, float w, bool door, Material mat)

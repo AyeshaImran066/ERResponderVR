@@ -24,7 +24,7 @@ namespace ERResponder.Comfort
         const float k_BodyRadius = 0.3f;
 
         XROrigin m_Origin;
-        Vector3 m_LastPos, m_LastSafe;
+        Vector3 m_LastPos, m_LastSafe;   // where the user stands (under the head), not the rig's centre
         bool m_HaveLast;
         readonly Collider[] m_Hits = new Collider[16];
         float m_NextWarn;
@@ -102,11 +102,20 @@ namespace ERResponder.Comfort
             canvas.transform.localScale *= 1.6f;
         }
 
-        // A teleport moves the rig in one step. If the body ends up inside something solid, go back.
+        // The floor point under the head. XRI puts this point, not the rig's centre, on a teleport target; the two
+        // differ as soon as the user has taken a real step.
+        Vector3 StandingPoint()
+        {
+            Vector3 rig = m_Origin.transform.position;
+            var cam = m_Origin.Camera;
+            return cam != null ? new Vector3(cam.transform.position.x, rig.y, cam.transform.position.z) : rig;
+        }
+
+        // A teleport moves the user in one step. If the body ends up inside something solid, go back.
         void LateUpdate()
         {
             if (m_Origin == null) return;
-            Vector3 pos = m_Origin.transform.position;
+            Vector3 pos = StandingPoint();
             if (!m_HaveLast) { m_HaveLast = true; m_LastPos = m_LastSafe = pos; return; }
 
             bool jumped = (pos - m_LastPos).sqrMagnitude > 0.09f;   // more than 30 cm in one frame
@@ -119,7 +128,7 @@ namespace ERResponder.Comfort
 
             if (BodyBlocked(pos))
             {
-                m_Origin.transform.position = m_LastSafe;
+                m_Origin.transform.position += m_LastSafe - pos;
                 m_LastPos = m_LastSafe;
                 if (Time.unscaledTime > m_NextWarn)
                 {
