@@ -17,7 +17,8 @@ namespace ERResponder.TraumaBay
     /// What this component adds:
     ///   - the socket stays switched off (<c>socketActive</c>) until the <see cref="WoundSite"/> is cleaned,
     ///     so the dressing cannot go on a dirty wound; bringing it in early is a wrong step (red outline,
-    ///     buzz, double haptic buzz and a message on <see cref="onWrongStep"/>);
+    ///     buzz, double haptic buzz, a message on <see cref="onWrongStep"/> and the same message on the floating
+    ///     step panel, which goes away once the wound is clean);
     ///   - the attach pose is worked out from the bandage's own Contact point, so the pad lies flat on the
     ///     wound, pad side down, along the wound's long axis (the hover preview shows that pose);
     ///   - after the snap, the next frame, the bandage is fixed in that exact pose and can no longer be grabbed
@@ -46,7 +47,7 @@ namespace ERResponder.TraumaBay
         [SerializeField, Range(0.5f, 5f)] float m_WrongCooldownSeconds = 1.5f;
         [Tooltip("After a hand lets go of the bandage, the socket may take it for this many seconds (real time). " +
                  "A bandage that was already lying in the socket when the wound became clean is never taken.")]
-        [SerializeField, Range(0.1f, 2f)] float m_ReleaseWindowSeconds = 0.5f;
+        [SerializeField, Range(0.1f, 2f)] float m_ReleaseWindowSeconds = DefaultReleaseWindowSeconds;
 
         [Header("Audio (optional)")]
         [SerializeField] AudioSource m_Audio;
@@ -58,11 +59,18 @@ namespace ERResponder.TraumaBay
         [Tooltip("Same signature as SocketIndicator.onWrongInstrument, so a bedside box can show it.")]
         public SocketIndicator.MessageEvent onWrongStep = new SocketIndicator.MessageEvent();
 
-        public const string CleanFirstMessage = "Clean the wound with pyodine-soaked cotton before applying the dressing.";
+        public const string CleanFirstMessage = "Clean the wound first before applying the bandage.";
+
+        /// <summary>1.5 s: Quest controllers let go more slowly than the simulator (0.5 s was too strict in testing).</summary>
+        public const float DefaultReleaseWindowSeconds = 1.5f;
+
+        const float k_MessageSeconds = 6f;
 
         InstrumentSocket m_Socket;
         BandageDressing m_Pending;
         BandageDressing m_Applied;
+        BandageDressing m_Early;          // a bandage in the socket's trigger while the wound is not clean
+        float m_EarlyReleaseSeen;         // its last hand release already dealt with
         float m_NextWrongTime;
         float m_ActivatedAt = float.PositiveInfinity;   // Time.unscaledTime the socket was last switched on
 
@@ -128,8 +136,13 @@ namespace ERResponder.TraumaBay
             if (socket.socketActive != active)
             {
                 socket.socketActive = active;
-                if (active) m_ActivatedAt = Time.unscaledTime;
+                if (active)
+                {
+                    m_ActivatedAt = Time.unscaledTime;
+                    StepPanelLink.Hide();   // the wound is clean now: "clean first" no longer applies
+                }
             }
+            WatchEarlyRelease();
         }
 
         // ------------------------------------------------------------ XRI filters (asked before every hover / select)
@@ -207,17 +220,40 @@ namespace ERResponder.TraumaBay
         }
 
         // The socket's trigger sees the bandage even while the socket is off: that is the "too early" cue.
+        // Only a bandage the user is holding, or has just let go of, is an attempt to apply it.
         void OnTriggerEnter(Collider other)
         {
             if (isApplied || m_Wound == null || m_Wound.isCleaned) return;
-            var instrument = other.GetComponentInParent<Instrument>();
+            var bandage = BandageOf(other.transform);
+            var instrument = bandage != null ? bandage.instrument : null;
             if (instrument == null || instrument.kind != InstrumentKind.Bandage) return;
-            if (Time.time < m_NextWrongTime) return;
+            m_Early = bandage;
+            m_EarlyReleaseSeen = bandage.lastHandReleaseTime;
+
+            bool attempt = bandage.isHeldByHand || Time.unscaledTime - bandage.lastHandReleaseTime <= m_ReleaseWindowSeconds;
+            if (!attempt || Time.time < m_NextWrongTime) return;
             m_NextWrongTime = Time.time + m_WrongCooldownSeconds;
 
             if (m_Audio != null && m_WrongClip != null) m_Audio.PlayOneShot(m_WrongClip);
             FeedbackService.WrongStep(instrument.gameObject, instrument.lastHand, playSound: false);
             onWrongStep.Invoke(CleanFirstMessage);
+            StepPanelLink.Show(CleanFirstMessage, k_MessageSeconds);   // after the listeners, so this text is the one shown
+        }
+
+        void OnTriggerExit(Collider other)
+        {
+            if (m_Early != null && BandageOf(other.transform) == m_Early) m_Early = null;
+        }
+
+        // Letting go over a wound that is still dirty: show the message again (the first one may have timed out).
+        // It is the same attempt, so it is not counted as a second wrong step.
+        void WatchEarlyRelease()
+        {
+            if (m_Early == null) return;
+            if (isApplied || m_Wound == null || m_Wound.isCleaned) { m_Early = null; return; }
+            if (m_Early.lastHandReleaseTime <= m_EarlyReleaseSeen) return;
+            m_EarlyReleaseSeen = m_Early.lastHandReleaseTime;
+            StepPanelLink.Show(CleanFirstMessage, k_MessageSeconds);
         }
 
         /// <summary>

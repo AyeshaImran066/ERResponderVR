@@ -443,7 +443,7 @@ MonoBehaviour:
   m_AttachPoint: {fileID: 1749151140054969963}
   m_LiftAboveSurface: 0.0004
   m_WrongCooldownSeconds: 1.5
-  m_ReleaseWindowSeconds: 0.5
+  m_ReleaseWindowSeconds: 1.5
   m_Audio: {fileID: 3645501499573332913}
   m_AppliedClip: {fileID: 8300000, guid: 1d654fb49f74bd749a80465af4e98345, type: 3}
   m_WrongClip: {fileID: 8300000, guid: 628473fda01556a4194e860c35cf6a47, type: 3}

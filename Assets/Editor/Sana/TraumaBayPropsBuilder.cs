@@ -42,6 +42,8 @@ public static class TraumaBayPropsBuilder
 
     // ------------------------------------------------------------ hospital bed (head towards +Z)
 
+    const float BedSurfaceTop = 0.81f;   // top of the Sheet below
+
     static GameObject BuildBed()
     {
         var root = new GameObject("HospitalBed");
@@ -61,9 +63,12 @@ public static class TraumaBayPropsBuilder
             SanaBuildUtil.Shape(PrimitiveType.Cylinder, "Wheel", t, new Vector3(x, 0.05f, z), new Vector3(0.10f, 0.02f, 0.10f), M.Rubber, false, wheelRot);
         }
 
-        // One solid box for the body of the bed and one for the headboard.
-        SanaBuildUtil.Box(root, new Vector3(0f, 0.40f, 0f), new Vector3(0.94f, 0.80f, 2.02f));
+        // One solid box for the body of the bed, one for the headboard and one for the pillow. The body box goes up
+        // to the top of the sheet, not just the mattress: a bandage is thinner than the sheet, so on the mattress
+        // it would lie hidden underneath it.
+        SanaBuildUtil.Box(root, new Vector3(0f, BedSurfaceTop / 2f, 0f), new Vector3(0.94f, BedSurfaceTop, 2.02f));
         SanaBuildUtil.Box(root, new Vector3(0f, 0.86f, 1.03f), new Vector3(0.94f, 0.48f, 0.04f));
+        SanaBuildUtil.Box(root, new Vector3(0f, 0.845f, 0.76f), new Vector3(0.55f, 0.09f, 0.34f));
         SanaBuildUtil.SetStatic(root);
         return root;
     }
@@ -233,6 +238,7 @@ public static class TraumaBayPropsBuilder
         var dressing = socketGo.AddComponent<WoundDressing>();
         dressing.wound = site;
         dressing.attachPoint = attach.transform;
+        dressing.releaseWindowSeconds = WoundDressing.DefaultReleaseWindowSeconds;
         dressing.audioSource = SanaBuildUtil.AddAudio(socketGo);
         dressing.appliedClip = SanaBuildUtil.Clip(SanaPaths.SnapClip, report);
         dressing.wrongClip = SanaBuildUtil.Clip(SanaPaths.WrongClip, report);
@@ -267,6 +273,18 @@ public static class TraumaBayPropsBuilder
             float top = mattress != null ? mattress.localPosition.y + mattress.localScale.y / 2f : -1f;
             report.Check(Mathf.Abs(top - TraumaBayLayout.BedMattressTop) < 0.02f, $"HospitalBed: mattress top at {top:0.00} m (about 0.8 m)");
             CheckSolid(bed, report);
+            var sheet = SanaBuildUtil.FindDeep(bed.transform, "Sheet");
+            float sheetTop = sheet != null ? sheet.localPosition.y + sheet.localScale.y / 2f : -1f;
+            bool rests = false, pillow = false;
+            foreach (var b in bed.GetComponents<BoxCollider>())
+            {
+                if (b.isTrigger) continue;
+                float boxTop = b.center.y + b.size.y / 2f;
+                rests |= b.size.z > 1.9f && Mathf.Abs(boxTop - sheetTop) < 0.002f;
+                pillow |= Mathf.Abs(boxTop - 0.89f) < 0.002f;
+            }
+            report.Check(rests, $"HospitalBed: solid up to the top of the sheet ({sheetTop:0.00} m), so a dropped bandage stays visible");
+            report.Check(pillow, "HospitalBed: the pillow is solid");
         }
 
         var trolley = SanaBuildUtil.ValidatePrefabBasics(SanaPaths.EnvironmentPrefab("MedicalTrolley"), budget, report);
@@ -324,6 +342,8 @@ public static class TraumaBayPropsBuilder
             var dressing = socket != null ? socket.GetComponent<WoundDressing>() : null;
             report.Check(dressing != null && dressing.wound == site && dressing.attachPoint != null && socket.attachTransform == dressing.attachPoint,
                 "WoundSite: WoundDressing with its WoundSite and the socket's attach point");
+            report.Check(dressing != null && Mathf.Approximately(dressing.releaseWindowSeconds, 1.5f),
+                $"WoundSite: release window is {(dressing != null ? dressing.releaseWindowSeconds : 0f):0.0} s (1.5 s)");
             if (socket != null && socket.socketActive)
                 report.Warn("WoundSite: dressing socket is saved switched on; WoundDressing switches it off at runtime until the wound is clean");
             else report.Info("WoundSite: dressing socket starts switched off (on once the wound is clean)");

@@ -12,6 +12,7 @@ ClinicalWasteZone            on the bin's DisposalZone: a cotton ball the forcep
 BandageDressing              on the Bandage: its pad (Contact) goes on the wound; fixed in place once applied
 WoundDressing                on WoundSite/DressingSocket, next to an InstrumentSocket (Bandage): off until the wound is
                              clean, then snaps the bandage pad-down onto it and raises onApplied once
+StepPanelLink                shows a message on Musab's floating step panel (StepHud) if it is in the project
 TraumaBayProcedure           the whole procedure: listens to the components above, raises ProcedureEvents, completes once
 ProcedureEvents              static events for SessionData (started, step, wrong step, cotton disposed, completed)
 

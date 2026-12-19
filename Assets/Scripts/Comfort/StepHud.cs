@@ -105,6 +105,10 @@ namespace ERResponder.Comfort
                 }
             }
 
+            // Once the procedure is complete the ending screen has the floor; the last step would sit in front of it.
+            var rec = SessionData.current;
+            if (rec != null && rec.isProcedureComplete && rec.showEndScreen) m_ShowUntil = now;
+
             bool toast = now < m_ToastUntil;
             bool show = toast || now < m_ShowUntil;
             m_Canvas.enabled = show;

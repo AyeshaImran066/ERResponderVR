@@ -371,8 +371,42 @@ public static partial class AyeshaBuilder
         Socket(sockets, "Socket_Chest", new Vector3(0f, 0.23f, 0.24f), 0.065f, InstrumentKind.Stethoscope, BodySite.Chest, marker);
         Socket(sockets, "Socket_Wrist", new Vector3(-0.25f, 0.12f, -0.12f), 0.06f, InstrumentKind.TriageTag, BodySite.Wrist, marker);
 
+        BuildBodyColliders(root);
+
         Directory.CreateDirectory(Path.GetDirectoryName(PatientPrefab));
         Save(root, PatientPrefab);
+    }
+
+    /// <summary>
+    /// Simple solid shapes in the form of the patient, so dropped items rest on them. They sit on their own child of
+    /// the root: the visual upgrade deletes the children of Body, and breathing scales the Torso. Replaced if present.
+    /// </summary>
+    static void BuildBodyColliders(GameObject root)
+    {
+        var old = root.transform.Find("Colliders");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var go = new GameObject("Colliders");
+        go.transform.SetParent(root.transform, false);
+
+        void Box(Vector3 centre, Vector3 size) { var c = go.AddComponent<BoxCollider>(); c.center = centre; c.size = size; }
+        void Limb(Vector3 centre, float radius, float length)   // along the body (Z)
+        {
+            var c = go.AddComponent<CapsuleCollider>();
+            c.center = centre; c.radius = radius; c.height = length; c.direction = 2;
+        }
+        Box(new Vector3(0f, 0.1025f, 0.12f), new Vector3(0.38f, 0.205f, 0.62f));      // torso
+        Box(new Vector3(0f, 0.0675f, -0.56f), new Vector3(0.46f, 0.135f, 0.76f));     // legs under the sheet
+        Box(new Vector3(0f, 0.095f, -0.935f), new Vector3(0.26f, 0.19f, 0.08f));      // feet
+        Limb(new Vector3(0f, 0.097f, 0.49f), 0.046f, 0.16f);                          // neck
+        var head = go.AddComponent<SphereCollider>();
+        head.center = new Vector3(0f, 0.11f, 0.62f); head.radius = 0.095f;
+        foreach (float side in new[] { 1f, -1f })
+        {
+            Limb(new Vector3(0.25f * side, 0.092f, 0.26f), 0.046f, 0.30f);            // upper arm and sleeve
+            Limb(new Vector3(0.25f * side, 0.078f, -0.005f), 0.037f, 0.33f);          // forearm: top 0.115, just under Sana's wound (0.117)
+            Box(new Vector3(0.25f * side, 0.066f, -0.23f), new Vector3(0.085f, 0.035f, 0.17f));   // hand
+        }
+        go.AddComponent<PatientBodyColliders>();
     }
 
     static void Socket(Transform parent, string name, Vector3 pos, float radius, InstrumentKind accepts, BodySite site, Material markerMat)
@@ -473,6 +507,7 @@ public static partial class AyeshaBuilder
         var systems = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Systems");
         if (rig == null || systems == null) { Debug.LogError("[AyeshaBuilder] ER_Persistent has no rig or Systems"); return; }
         AddSessionSystems(rig, systems.transform);
+        ERSceneBuilder.ConfigureRig(rig);   // snap turn and eye height, in place: keeps the bakes and SessionLogWriter
         EditorSceneManager.SaveScene(scene);
     }
 

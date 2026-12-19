@@ -168,6 +168,8 @@ public static partial class AyeshaBuilder
             look.SetRenderers(skinR.ToArray(), lipR.ToArray(), hairR.ToArray(), gownR.ToArray(), irisR.ToArray(),
                               longHairR.ToArray(), beardR.ToArray());
 
+            BuildBodyColliders(root);
+
             SaveMeshes($"{ModelDir}/PatientMeshes.asset", meshes);
             PrefabUtility.SaveAsPrefabAsset(root, PatientPrefab);
             Debug.Log($"[VisualUpgrade] Patient: {Triangles(root):N0} triangles");
