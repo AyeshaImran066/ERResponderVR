@@ -1,3 +1,4 @@
+using ERResponder.Comfort;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,7 @@ namespace ERResponder.UI
         [SerializeField] Button m_QuitButton;
 
         float m_SavedTimeScale = 1f;
+        Vector3 m_FullScale;
 
         public InputActionProperty toggleAction { get => m_ToggleAction; set => m_ToggleAction = value; }
         public Canvas menu { get => m_Menu; set => m_Menu = value; }
@@ -40,6 +42,7 @@ namespace ERResponder.UI
 
         void Awake()
         {
+            if (m_Menu != null) m_FullScale = m_Menu.transform.localScale;
             SetVisible(false);
             if (m_ResumeButton != null) m_ResumeButton.onClick.AddListener(Close);
             if (m_RestartButton != null) m_RestartButton.onClick.AddListener(Restart);
@@ -114,12 +117,7 @@ namespace ERResponder.UI
         {
             var head = m_Head != null ? m_Head : (Camera.main != null ? Camera.main.transform : null);
             if (head == null || m_Menu == null) return;
-            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            forward.Normalize();
-            var t = m_Menu.transform;
-            t.position = head.position + forward * m_Distance + Vector3.down * 0.1f;
-            t.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            PanelSpace.Place((RectTransform)m_Menu.transform, head, m_FullScale, m_Distance, 0.1f);
             if (m_Menu.worldCamera == null && Camera.main != null) m_Menu.worldCamera = Camera.main;
         }
     }
