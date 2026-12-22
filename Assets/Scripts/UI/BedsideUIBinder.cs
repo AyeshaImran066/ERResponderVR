@@ -31,10 +31,15 @@ namespace ERResponder.UI
         readonly Dictionary<InstrumentSocket, string> m_SocketLabels = new Dictionary<InstrumentSocket, string>();
         bool m_HasBPReading;
 
+        static readonly List<BedsideUIBinder> s_All = new List<BedsideUIBinder>();
+
         public BedsideUIBox box { get => m_Box; set => m_Box = value; }
         public Transform patientRoot { get => m_PatientRoot; set => m_PatientRoot = value; }
         public BPMachine bpMachine { get => m_BPMachine; set => m_BPMachine = value; }
         public string patientName { get => m_PatientName; set => m_PatientName = value; }
+
+        void OnEnable() => s_All.Add(this);
+        void OnDisable() => s_All.Remove(this);
 
         void Start()
         {
@@ -55,7 +60,7 @@ namespace ERResponder.UI
             {
                 m_BPMachine.onPressureChanged.AddListener(OnPressureChanged);
                 m_BPMachine.onReadingComplete.AddListener(OnBPReading);
-                m_BPMachine.onWrongStep.AddListener(OnWarning);
+                m_BPMachine.onWrongStep.AddListener(OnBPWarning);
             }
 
             m_Box.SetTitle(m_PatientName);
@@ -97,8 +102,20 @@ namespace ERResponder.UI
             RefreshPrompt();
         }
 
+        /// <summary>True while the cuff is on this patient's arm. There is one BP machine for all patients.</summary>
+        bool hasCuff
+        {
+            get
+            {
+                var arm = Find(InstrumentKind.BloodPressureCuff);
+                return arm != null && m_BPMachine != null && arm.occupant != null && arm.occupant == m_BPMachine.cuff;
+            }
+        }
+
         void OnPressureChanged(float mmHg)
         {
+            if (!hasCuff) return;
+            if (m_BPMachine.phase == BPMachine.Phase.Idle) m_Box.ClearReading(k_CuffLabel);
             if (m_BPMachine.phase == BPMachine.Phase.Inflating || m_BPMachine.phase == BPMachine.Phase.Deflating)
                 m_Box.SetReading(k_CuffLabel, Mathf.RoundToInt(mmHg) + " mmHg");
             if (m_BPMachine.phase == BPMachine.Phase.Inflating && m_HasBPReading)
@@ -111,6 +128,7 @@ namespace ERResponder.UI
 
         void OnBPReading(int systolic, int diastolic)
         {
+            if (!hasCuff) return;
             m_HasBPReading = true;
             m_Box.ClearReading(k_CuffLabel);
             m_Box.SetReading(k_BPLabel, $"{systolic} / {diastolic} mmHg");
@@ -118,6 +136,27 @@ namespace ERResponder.UI
         }
 
         void OnWarning(string message) => m_Box.ShowWarning(message);
+
+        // Shown at the patient with the cuff, or at the nearest one when the cuff is on nobody.
+        void OnBPWarning(string message)
+        {
+            if (hasCuff || (!m_BPMachine.cuffOnArm && IsNearestToUser())) OnWarning(message);
+        }
+
+        bool IsNearestToUser()
+        {
+            var cam = Camera.main;
+            if (cam == null) return true;
+            float mine = (transform.position - cam.transform.position).sqrMagnitude;
+            foreach (var other in s_All)
+            {
+                if (other == this) continue;
+                float theirs = (other.transform.position - cam.transform.position).sqrMagnitude;
+                bool tie = Mathf.Abs(theirs - mine) < 1e-3f;   // standing exactly between two beds: only one of them speaks
+                if (tie ? s_All.IndexOf(other) < s_All.IndexOf(this) : theirs < mine) return false;
+            }
+            return true;
+        }
 
         InstrumentSocket Find(InstrumentKind kind)
         {
@@ -140,12 +179,12 @@ namespace ERResponder.UI
                 else if (m_BPMachine != null && m_BPMachine.phase == BPMachine.Phase.Deflating)
                     m_Box.SetPrompt("Watch the needle fall and wait for the reading.");
                 else
-                    m_Box.SetPrompt("Hold the bulb and squeeze it with the trigger until the needle passes 150.");
+                    m_Box.SetPrompt($"Hold the bulb and squeeze the TRIGGER until the pressure passes {BPMachine.PumpTarget}.");
             }
             else if (chest != null && !chest.isFilled && !m_SocketLabels.ContainsKey(chest))
                 m_Box.SetPrompt("Place the stethoscope on the chest and listen.");
             else
-                m_Box.SetPrompt("Readings complete. Take a tag from the rack and put it on the LEFT WRIST. Raise your left hand to see the colour guide.");
+                m_Box.SetPrompt("All readings taken. Put a colour tag on the LEFT WRIST. Press B or Y for the colours.");
         }
     }
 }
