@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ERResponder.Patients
 {
     /// <summary>
-    /// Gives each patient their own look from one shared prefab: skin tone, hair colour and style,
+    /// Gives each patient their own look from one shared prefab: face, skin tone, hair colour and style,
     /// beard, eye colour and gown colour, picked from the patient id (P1 to P5 each look different).
     /// Only per-renderer colours and render toggles change, nothing is saved into the scenes, so it
     /// works the same in every room. Set Look to a number to pick one by hand.
@@ -23,17 +23,20 @@ namespace ERResponder.Patients
         [SerializeField] Renderer[] m_Iris = new Renderer[0];
         [SerializeField] Renderer[] m_LongHair = new Renderer[0];
         [SerializeField] Renderer[] m_Beard = new Renderer[0];
+        [Tooltip("Parts of the man's head and hair; hidden on patients who use the woman's.")]
+        [SerializeField] Renderer[] m_Male = new Renderer[0];
+        [SerializeField] Renderer[] m_Female = new Renderer[0];
 
         struct Look
         {
-            public Color skin, hair, gown, iris; public bool longHair, beard;
-            public Look(string skin, string hair, string gown, string iris, bool longHair, bool beard)
+            public Color skin, hair, gown, iris; public bool female, beard;
+            public Look(string skin, string hair, string gown, string iris, bool female, bool beard)
             {
                 ColorUtility.TryParseHtmlString(skin, out this.skin);
                 ColorUtility.TryParseHtmlString(hair, out this.hair);
                 ColorUtility.TryParseHtmlString(gown, out this.gown);
                 ColorUtility.TryParseHtmlString(iris, out this.iris);
-                this.longHair = longHair; this.beard = beard;
+                this.female = female; this.beard = beard;
             }
         }
 
@@ -59,6 +62,8 @@ namespace ERResponder.Patients
         {
             m_Skin = skin; m_Lips = lips; m_Hair = hair; m_Gown = gown; m_Iris = iris; m_LongHair = longHair; m_Beard = beard;
         }
+
+        public void SetHeads(Renderer[] male, Renderer[] female) { m_Male = male; m_Female = female; }
 
         /// <summary>The look in use: from Look, or from the digits of the patient id.</summary>
         public int lookIndex
@@ -98,7 +103,9 @@ namespace ERResponder.Patients
             Tint(m_Gown, l.gown);
             Tint(m_Iris, l.iris);
             // forceRenderingOff is not saved, so the scenes stay untouched.
-            foreach (var r in m_LongHair) if (r != null) r.forceRenderingOff = !l.longHair;
+            foreach (var r in m_Male) if (r != null) r.forceRenderingOff = l.female;
+            foreach (var r in m_Female) if (r != null) r.forceRenderingOff = !l.female;
+            foreach (var r in m_LongHair) if (r != null) r.forceRenderingOff = !l.female;
             foreach (var r in m_Beard) if (r != null) r.forceRenderingOff = !l.beard;
         }
 
