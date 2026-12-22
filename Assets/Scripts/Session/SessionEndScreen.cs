@@ -1,3 +1,5 @@
+using ERResponder.Comfort;
+using ERResponder.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +26,8 @@ namespace ERResponder.Session
         [SerializeField, Range(0.6f, 2.5f)] float m_Distance = 1.1f;
 
         bool m_Shown;
+        Vector3 m_FullScale;
+        PauseMenu m_Pause;
 
         public Canvas canvas { get => m_Canvas; set => m_Canvas = value; }
         public Text titleText { get => m_Title; set => m_Title = value; }
@@ -38,7 +42,17 @@ namespace ERResponder.Session
             if (m_Canvas == null) m_Canvas = GetComponentInChildren<Canvas>(true);
             if (m_Canvas == null) Debug.LogWarning("[SessionEndScreen] No Canvas assigned or under this object; the ending screen cannot be shown.", this);
             if (m_Body == null) Debug.LogWarning("[SessionEndScreen] No Body Text assigned; the summary will not be shown.", this);
+            if (m_Canvas != null) m_FullScale = m_Canvas.transform.localScale;
             SetVisible(false);
+        }
+
+        // One panel at a time: the results make way for the help and pause menus.
+        void LateUpdate()
+        {
+            if (!m_Shown || m_Canvas == null) return;
+            if (m_Pause == null) m_Pause = FindAnyObjectByType<PauseMenu>();
+            bool visible = !StartMenu.isOpen && (m_Pause == null || !m_Pause.isOpen);
+            if (m_Canvas.gameObject.activeSelf != visible) SetVisible(visible);
         }
 
         void OnEnable() => SessionData.sessionEnded += OnSessionEnded;
@@ -85,12 +99,7 @@ namespace ERResponder.Session
         {
             var head = m_Head != null ? m_Head : (Camera.main != null ? Camera.main.transform : null);
             if (head == null || m_Canvas == null) return;   // stays where the builder put it
-            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            forward.Normalize();
-            var t = m_Canvas.transform;
-            t.position = head.position + forward * distance + Vector3.down * 0.05f;
-            t.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            PanelSpace.Place((RectTransform)m_Canvas.transform, head, m_FullScale, distance, 0.05f);
             if (m_Canvas.worldCamera == null && Camera.main != null) m_Canvas.worldCamera = Camera.main;
         }
     }
