@@ -142,6 +142,12 @@ namespace ERResponder.Session
             ApplySettings(settings);
         }
 
+        internal void RestartClock(float time)
+        {
+            startTime = time;
+            startedAt = DateTime.Now.ToString("s", CultureInfo.InvariantCulture);
+        }
+
         internal void ApplySettings(SessionSettings settings)
         {
             scenarioName = settings != null ? settings.scenarioName : "ER Responder session";

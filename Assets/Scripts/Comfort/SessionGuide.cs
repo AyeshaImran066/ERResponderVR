@@ -23,6 +23,8 @@ namespace ERResponder.Comfort
             "<color=#ffd23d><b>YELLOW</b></color>  not red, but pulse over 100 or SpO2 under 97\n" +
             "<color=#6ee787><b>GREEN</b></color>  everything is normal";
 
+        const float k_TraumaBayReach = 2.7f;   // metres from the wound: inside the room, not yet in the corridor
+        static WoundSite s_Wound;
         static readonly string[] k_PupilPatients = { "P1", "P2" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,7 +38,11 @@ namespace ERResponder.Comfort
             if (rec.procedureStatus == ProcedureStatus.InProgress) return Step.Procedure;
             bool started = practiceSkipped || rec.pupilChecks.Count > 0 || rec.triage.Count > 0;   // real work counts as past the practice
             if (tutorial != null && !tutorial.isComplete && !started) return Step.Practice;
-            if (rec.triage.Count >= 4) return Step.GoToTraumaBay;
+            if (rec.triage.Count >= 4)
+            {
+                if (inTraumaBay) return Step.Procedure;
+                return WrongTags(rec).Count > 0 ? Step.Triage : Step.GoToTraumaBay;
+            }
             if (PupilsLeft(rec).Count > 0) return Step.Pupils;
             return Step.Triage;
         }
@@ -44,6 +50,22 @@ namespace ERResponder.Comfort
         /// <summary>Patients whose pupils still have to be checked. Checking the same patient twice counts once.</summary>
         public static List<string> PupilsLeft(SessionRecord rec) =>
             k_PupilPatients.Where(id => rec.pupilChecks.All(c => c.patientId != id)).ToList();
+
+        /// <summary>Tags that do not fit their patient.</summary>
+        public static List<TriageEntry> WrongTags(SessionRecord rec) =>
+            rec.triage.Where(t => t.expected != TriageCategory.None && !t.isCorrect).OrderBy(t => t.patientId).ToList();
+
+        /// <summary>True when the user is standing in the Trauma Bay.</summary>
+        static bool inTraumaBay
+        {
+            get
+            {
+                if (s_Wound == null) s_Wound = Object.FindAnyObjectByType<WoundSite>();
+                var cam = Camera.main;
+                return s_Wound != null && cam != null &&
+                       Vector3.ProjectOnPlane(cam.transform.position - s_Wound.transform.position, Vector3.up).magnitude < k_TraumaBayReach;
+            }
+        }
 
         /// <summary>Triage Bay patients without a tag, in order.</summary>
         public static List<PatientVitals> UntaggedPatients() =>
@@ -67,6 +89,13 @@ namespace ERResponder.Comfort
                     body = "Pick up the penlight from the trolley and pull the TRIGGER to switch it on. Hold it above the face and shine it into the eyes.\n" +
                            "Still to check: " + string.Join(" and ", PupilsLeft(rec).Select(id => "Patient " + id.Substring(1))) + ".";
                     break;
+                case Step.Triage when rec.triage.Count >= 4:
+                    var wrong = WrongTags(rec);
+                    title = "STEP 3 of 6: Check the tags again";
+                    body = (wrong.Count == 1 ? "This tag does not match the readings: " : "These tags do not match the readings: ") +
+                           string.Join(", ", wrong.Select(t => t.displayName)) + ".\n" +
+                           "Read the box on the wall, take the tag off and put on another colour. B or Y shows the rules.";
+                    break;
                 case Step.Triage:
                     title = $"STEP 3 of 6: Measure and tag ({rec.triage.Count} of 4 done)";
                     body = "On each patient use the oximeter (finger), BP cuff (upper arm) and stethoscope (chest). The box on the wall shows the readings.\n" +
@@ -75,7 +104,7 @@ namespace ERResponder.Comfort
                     break;
                 case Step.GoToTraumaBay:
                     title = "STEP 4 of 6: Go to the Trauma Bay";
-                    body = "All four patients are tagged. Go through the door and follow the blue line on the floor to the Trauma Bay.";
+                    body = "All four patients have the right tag. Go through the door and follow the blue line on the floor to the Trauma Bay.";
                     break;
                 case Step.Procedure:
                     title = "STEP 5 of 6: Clean and dress the wound";

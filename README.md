@@ -94,6 +94,11 @@ If your head goes into a wall, bed or patient, the view turns black with a "STEP
 | **B** or **Y** (**H** on the keyboard) | Open or close the help: how to play, instruments, tag colours |
 | Left menu button (**M** in the simulator, **P** on the keyboard) | Pause menu: Resume, Restart, Quit. A pointer ray appears on the right hand while it is open; point and pull the trigger. |
 
+Good to know:
+- The session time starts when **START** is pressed, not while the welcome screen is being read.
+- A dropped instrument can be picked up from the floor. After about 10 seconds it goes back to its place by itself.
+- Menus and messages come closer when a wall, curtain or bed is in the way, so they are never hidden.
+
 The controller models are replaced by virtual hands (`Assets/Prefabs/Rig/Left Virtual Hand`, `Right Virtual Hand`). The index finger follows the trigger, and the other fingers follow the grip.
 
 ## Patients, penlight, triage tags (Ayesha)

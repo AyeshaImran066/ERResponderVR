@@ -78,8 +78,16 @@ namespace ERResponder.Instruments
             if (onPatient && !m_Listening) Begin();
             else if (!onPatient && m_Listening) { m_Listening = false; m_Patient = null; }
 
-            Fade(m_HeartSource, m_Listening ? m_HeartVolume : 0f);
-            Fade(m_LungSource, m_Listening ? m_LungVolume : 0f);
+            bool heard = m_Listening && UserIsBeside();
+            Fade(m_HeartSource, heard ? m_HeartVolume : 0f);
+            Fade(m_LungSource, heard ? m_LungVolume : 0f);
+        }
+
+        // The earpieces come off when the user walks away from the patient (see StethoscopeHeadset), and so does the sound.
+        bool UserIsBeside()
+        {
+            var cam = Camera.main;
+            return cam == null || Vector3.Distance(cam.transform.position, transform.position) < StethoscopeHeadset.TakeOffDistance;
         }
 
         void Begin()
@@ -102,7 +110,7 @@ namespace ERResponder.Instruments
         {
             if (source == null) return;
             source.volume = Mathf.MoveTowards(source.volume, target, m_FadeSpeed * Time.deltaTime);
-            if (target <= 0f && source.volume <= 0f && source.isPlaying) source.Stop();
+            if (!m_Listening && source.volume <= 0f && source.isPlaying) source.Stop();
         }
     }
 }

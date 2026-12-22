@@ -30,6 +30,7 @@ namespace ERResponder.UI
         readonly List<InstrumentSocket> m_Sockets = new List<InstrumentSocket>();
         readonly Dictionary<InstrumentSocket, string> m_SocketLabels = new Dictionary<InstrumentSocket, string>();
         bool m_HasBPReading;
+        PulseOximeter m_Oximeter;   // on this patient's finger right now
 
         static readonly List<BedsideUIBinder> s_All = new List<BedsideUIBinder>();
 
@@ -72,7 +73,11 @@ namespace ERResponder.UI
             var provider = args.interactableObject?.transform.GetComponentInParent<IBedsideReadingProvider>();
             string label = null, value = null;
 
-            if (provider != null)
+            if (provider is PulseOximeter oximeter)
+            {
+                WatchOximeter(oximeter);   // it needs a moment to measure, so there is nothing to show yet
+            }
+            else if (provider != null)
             {
                 label = provider.readingLabel;
                 value = provider.readingValue;
@@ -98,7 +103,23 @@ namespace ERResponder.UI
 
         void OnSocketEmptied(InstrumentSocket socket)
         {
+            if (socket.accepts == InstrumentKind.PulseOximeter) WatchOximeter(null);
             if (socket.accepts == InstrumentKind.BloodPressureCuff) m_Box.ClearReading(k_CuffLabel);
+            RefreshPrompt();
+        }
+
+        void WatchOximeter(PulseOximeter oximeter)
+        {
+            if (m_Oximeter != null) m_Oximeter.onReadingShown.RemoveListener(OnOximeterReading);
+            m_Oximeter = oximeter;
+            if (m_Oximeter != null) m_Oximeter.onReadingShown.AddListener(OnOximeterReading);
+        }
+
+        void OnOximeterReading(int spo2, int pulse)
+        {
+            var finger = Find(InstrumentKind.PulseOximeter);
+            if (finger != null) m_SocketLabels[finger] = m_Oximeter.readingLabel;
+            m_Box.SetReading(m_Oximeter.readingLabel, m_Oximeter.readingValue);
             RefreshPrompt();
         }
 
@@ -172,6 +193,8 @@ namespace ERResponder.UI
 
             if (finger != null && !finger.isFilled && !m_SocketLabels.ContainsKey(finger))
                 m_Box.SetPrompt("Clip the pulse oximeter onto the fingertip.");
+            else if (finger != null && finger.isFilled && !m_SocketLabels.ContainsKey(finger))
+                m_Box.SetPrompt("Leave the oximeter on the finger until the numbers appear.");
             else if (arm != null && !m_HasBPReading)
             {
                 if (!arm.isFilled)
