@@ -40,6 +40,12 @@ namespace ERResponder.TraumaBay
         ProcedureStatus m_Status = ProcedureStatus.NotStarted;
         readonly HashSet<TraumaBayStep> m_Done = new HashSet<TraumaBayStep>();
         bool m_Subscribed;
+        bool m_GloveWarned, m_CottonWarned;
+
+        const string k_GlovesFirst = "Put on the gloves before you touch the cotton or the wound.";
+        const string k_BinFirst = "Drop the used cotton ball in the yellow bin before you place the bandage.";
+        const string k_NowDispose = "The wound is clean. Now drop the used cotton in the yellow bin, then place the bandage.";
+        const float k_MessageSeconds = 7f;
 
         public ProcedureStatus status => m_Status;
         public bool isComplete => m_Status == ProcedureStatus.Completed;
@@ -166,6 +172,7 @@ namespace ERResponder.TraumaBay
             if (isComplete) return;
             Begin();
             Step(TraumaBayStep.CottonClamped);
+            if (!GlovedHands.areGloved) WarnOnce(ref m_GloveWarned, k_GlovesFirst);
         }
 
         void OnSoaked(CottonBall cotton)
@@ -189,6 +196,7 @@ namespace ERResponder.TraumaBay
             Begin();
             m_Result.glovesBeforeCleaning = GlovedHands.areGloved;
             Step(TraumaBayStep.WoundCleaned);
+            StepPanelLink.ShowGood(k_NowDispose, k_MessageSeconds);
         }
 
         void OnDisposed(CottonBall cotton)
@@ -209,6 +217,21 @@ namespace ERResponder.TraumaBay
         }
 
         void OnDressingApplied(BandageDressing bandage) => Complete();
+
+        // Reminders for steps that are recorded but not enforced: said once, and counted as a wrong step.
+        void WarnOnce(ref bool warned, string message)
+        {
+            if (warned) return;
+            warned = true;
+            OnWrongStep(message);
+            StepPanelLink.Show(message, k_MessageSeconds);
+        }
+
+        void Update()
+        {
+            if (m_CottonWarned || isComplete || m_Wound == null || !m_Wound.isCleaned || m_Dressing == null) return;
+            if (m_Result.usedCottonDisposed == 0 && m_Dressing.isBandageInHandNearby) WarnOnce(ref m_CottonWarned, k_BinFirst);
+        }
 
         // ------------------------------------------------------------ state
 
