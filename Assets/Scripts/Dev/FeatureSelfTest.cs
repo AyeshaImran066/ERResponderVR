@@ -130,6 +130,8 @@ namespace ERResponder.Dev
             yield return WaitUntilOrTimeout(() => finger.isFilled, 3f);
             yield return null;
             Check("Oximeter snaps on and its marker hides", finger.isFilled && !fingerInd.marker.enabled);
+            Check("Box waits until the oximeter has measured", !box.TryGetReading("SpO2 / pulse", out _));
+            yield return WaitUntilOrTimeout(() => box.TryGetReading("SpO2 / pulse", out _), 5f);
             Check("Box shows the SpO2 / pulse reading", box.TryGetReading("SpO2 / pulse", out string spo2) && spo2.Contains("98") && spo2.Contains("76"), spo2);
             Check("Box then asks for the BP cuff", Has(box.promptText, "BP cuff"), TextOf(box.promptText));
 

@@ -33,6 +33,7 @@ namespace ERResponder.Dev
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1.0f);
+            ERResponder.Comfort.StartMenu.Begin();   // as if the user pressed START
             m_Manager = FindAnyObjectByType<XRInteractionManager>();
 
             // ---------------------------------------------------------------- scenes and layout

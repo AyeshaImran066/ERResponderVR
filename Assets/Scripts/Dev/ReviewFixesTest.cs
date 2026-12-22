@@ -35,6 +35,8 @@ namespace ERResponder.Dev
         {
             DontDestroyOnLoad(gameObject);   // survives the Restart
             yield return new WaitForSeconds(1.0f);
+            ERResponder.Comfort.StartMenu.Begin();   // as if the user pressed START
+            yield return null;
             var patients = Object.FindObjectsByType<PatientVitals>(FindObjectsSortMode.None)
                 .Where(p => p.gameObject.scene.name == "ER_TriageBay").ToDictionary(p => p.patientId);
 
