@@ -71,6 +71,11 @@ namespace ERResponder.Comfort
                     return eyes != null && eyes.eyes.Length > 0 ? eyes.eyes[0] : null;
                 case SessionGuide.Step.Triage:
                     var next = SessionGuide.UntaggedPatients().FirstOrDefault();
+                    if (next == null)
+                    {
+                        var wrong = SessionGuide.WrongTags(Session.SessionData.current).FirstOrDefault();
+                        if (wrong != null) next = FindObjectsByType<Patients.PatientVitals>(FindObjectsSortMode.None).FirstOrDefault(p => p.patientId == wrong.patientId);
+                    }
                     height = 0.85f;
                     return next != null ? next.transform : null;
                 case SessionGuide.Step.GoToTraumaBay:
