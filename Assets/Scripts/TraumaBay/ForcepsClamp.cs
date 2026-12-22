@@ -29,7 +29,7 @@ namespace ERResponder.TraumaBay
         [Tooltip("Where the centre of a clamped cotton ball sits. Defaults to the jaws' Tip.")]
         [SerializeField] Transform m_ClampPoint;
         [Tooltip("A cotton ball whose surface is within this distance of the clamp point can be picked up.")]
-        [SerializeField, Range(0.002f, 0.05f)] float m_PickupRadius = 0.015f;
+        [SerializeField, Range(0.002f, 0.05f)] float m_PickupRadius = 0.022f;
         [Tooltip("Jaw closure (0 open .. 1 closed) at which a cotton ball is clamped.")]
         [SerializeField, Range(0.3f, 1f)] float m_ClampAt = 0.6f;
         [Tooltip("Jaw closure below which a clamped cotton ball is released. Kept at least 0.05 below Clamp At, so it does not flicker.")]
@@ -127,11 +127,17 @@ namespace ERResponder.TraumaBay
 
         void OnEnable() => Application.onBeforeRender += OnBeforeRender;
 
+        // The closed or opening tips used to push a ball away before it could be grabbed. The tips pass through the
+        // cotton instead; it is only ever held by the clamp itself.
+        void Start()
+        {
+            foreach (var c in FindObjectsByType<CottonBall>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) SetIgnore(c, true);
+        }
+
         void OnDisable()
         {
             Application.onBeforeRender -= OnBeforeRender;
             Release();
-            foreach (var s in m_Separating) SetIgnore(s.cotton, false);
             m_Separating.Clear();
         }
 
@@ -375,7 +381,6 @@ namespace ERResponder.TraumaBay
                 bool timedOut = Time.time - s.since >= m_MaxIgnoreSeconds;
                 if (!clear && !timedOut) continue;
                 if (!clear) c.BeginSettling(m_SettleSpeed, m_SettleSeconds);   // still touching: ease apart
-                SetIgnore(c, false);
                 m_Separating.RemoveAt(i);
             }
         }
