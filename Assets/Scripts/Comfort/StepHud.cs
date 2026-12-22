@@ -31,7 +31,7 @@ namespace ERResponder.Comfort
         string m_LastStep, m_StepTitle = "", m_StepBody = "";
         string m_ToastText, m_ToastTitle;
         Color m_ToastColour;
-        float m_ShowUntil, m_ToastUntil, m_NextPoll;
+        float m_ShowUntil, m_ToastUntil, m_NextPoll, m_NextRoom, m_Room = 1f, m_RoomTarget = 1f;
         bool m_Placed, m_TagInHand;
 
         static readonly Color k_Red = new Color(0.45f, 0.06f, 0.06f, 1f);
@@ -49,6 +49,13 @@ namespace ERResponder.Comfort
 
         /// <summary>Shows a green message: something went well, and what comes next.</summary>
         public static void Info(string message, float seconds = 6f) => Show("WELL DONE", message, seconds, PanelBuilder.Green);
+
+        /// <summary>Shows a plain message, unless something more important is on the panel.</summary>
+        public static void Note(string title, string message, float seconds = 6f)
+        {
+            Ensure();
+            if (Time.unscaledTime >= s_Instance.m_ToastUntil) Show(title, message, seconds, PanelBuilder.Teal);
+        }
 
         static void Show(string title, string message, float seconds, Color colour)
         {
@@ -117,12 +124,12 @@ namespace ERResponder.Comfort
                     .Any(t => t.TryGetComponent<ERResponder.Instruments.Instrument>(out var i) && i.isHeld);
             }
 
-            // Once the procedure is complete the ending screen has the floor; the step panel would sit in front of it.
+            // Once the session has ended the ending screen has the floor; this panel would sit in front of it.
             var rec = SessionData.current;
-            if (rec != null && rec.isProcedureComplete && rec.showEndScreen) m_ShowUntil = 0f;
+            bool ended = rec != null && rec.hasEnded && rec.showEndScreen;
 
             bool toast = now < m_ToastUntil;
-            bool show = !StartMenu.isOpen && Time.timeScale > 0f && (toast || m_TagInHand || (StartMenu.hasStarted && now < m_ShowUntil));
+            bool show = !ended && !StartMenu.isOpen && Time.timeScale > 0f && (toast || m_TagInHand || (StartMenu.hasStarted && now < m_ShowUntil));
             m_Canvas.enabled = show;
             if (!show) { m_Placed = false; return; }
 
@@ -134,7 +141,16 @@ namespace ERResponder.Comfort
             Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             flat = flat.sqrMagnitude < 0.01f ? Vector3.forward : flat.normalized;
             // The tag rules sit above the line of sight, so the wrist stays visible.
-            Vector3 target = head.position + flat * k_Distance + Vector3.up * (m_TagInHand && !toast ? 0.32f : -0.28f);
+            float up = m_TagInHand && !toast ? 0.32f : -0.28f;
+            // Near a wall or curtain it comes closer and shrinks, so it is never inside something.
+            if (now >= m_NextRoom || !m_Placed)
+            {
+                m_NextRoom = now + 0.15f;
+                m_RoomTarget = Mathf.Clamp(PanelSpace.Room(head, flat, ((RectTransform)transform).sizeDelta * k_Scale, k_Distance, -up, false), 0.3f, 1f);
+            }
+            m_Room = m_Placed ? Mathf.Lerp(m_Room, m_RoomTarget, 8f * Time.unscaledDeltaTime) : m_RoomTarget;
+            transform.localScale = Vector3.one * (k_Scale * m_Room);
+            Vector3 target = head.position + (flat * k_Distance + Vector3.up * up) * m_Room;
             transform.position = m_Placed ? Vector3.Lerp(transform.position, target, 4f * Time.unscaledDeltaTime) : target;
             m_Placed = true;
             Vector3 away = transform.position - head.position;
