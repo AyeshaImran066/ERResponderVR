@@ -84,7 +84,11 @@ namespace ERResponder.Instruments
         public string readingLabel => "SpO2 / pulse";   // same label the bedside box already uses
         public string readingValue => $"{spo2Percent} %  /  {pulseBpm} bpm";
 
-        void Awake() => m_Instrument = GetComponent<Instrument>();
+        void Awake()
+        {
+            m_Instrument = GetComponent<Instrument>();
+            if (GetComponent<OximeterScreen>() == null) gameObject.AddComponent<OximeterScreen>();   // keeps the numbers upright
+        }
 
         void OnEnable()
         {

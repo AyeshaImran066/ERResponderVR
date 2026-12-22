@@ -118,7 +118,7 @@ namespace ERResponder.UI
                 switch (step)
                 {
                     case Step.Grip:
-                        m_StepText.text = "Look at the orange block in front of you. Reach for it and hold GRIP (side button) to pick it up.";
+                        m_StepText.text = "Point at the orange block on the grey stand and hold GRIP (side button) to pick it up.";
                         break;
                     case Step.Trigger:
                         m_StepText.text = "Keep holding GRIP. Now pull the TRIGGER (index finger) to use it.";
@@ -127,7 +127,7 @@ namespace ERResponder.UI
                         m_StepText.text = "Let go of GRIP to put the block down.";
                         break;
                     default:
-                        m_StepText.text = "Done. GRIP picks up, TRIGGER uses. To move, push a THUMBSTICK forward to aim and let go to teleport; flick it sideways to turn. Raise your LEFT hand and look at it for the next step. Go to the first patient.";
+                        m_StepText.text = "Well done. LEFT STICK moves you, RIGHT STICK turns you. Press A or X to see the next step.";
                         break;
                 }
             }

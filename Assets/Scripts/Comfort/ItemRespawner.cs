@@ -1,39 +1,40 @@
 using ERResponder.Instruments;
 using ERResponder.Triage;
 using ERResponder.TraumaBay;
+using ERResponder.UI;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace ERResponder.Comfort
 {
     /// <summary>
-    /// Puts an instrument back where it started when it has been dropped on the floor (or has fallen
-    /// well below where it rested) and nobody is holding it, so a dropped tool never has to be found.
+    /// A dropped item stays where it fell, so the user can pick it up and put it back. Only an item that has left the
+    /// hospital (fell through or beyond the floor, where nobody can reach it) returns to the place it started from.
+    /// Also stops fast-moving items passing through the floor.
     /// </summary>
     [DisallowMultipleComponent]
     public class ItemRespawner : MonoBehaviour
     {
-        const float k_DropHeight = 0.4f;   // metres below its resting height
-        const float k_Delay = 1.0f;        // seconds on the floor before it returns
-        const float k_FarDistance = 3.5f;  // metres from the head: out of reach
-        const float k_FarDelay = 6f;       // seconds out of reach before it returns
-        float m_FarSince = -1f;
-        BandageDressing m_Bandage;
-        bool m_Floating, m_WasSelected;
+        const float k_BelowFloor = -0.3f;
+        const float k_CheckEvery = 0.5f;
+        const float k_NoFloorSeconds = 1.5f;
 
         XRGrabInteractable m_Grab;
         Rigidbody m_Body;
+        BandageDressing m_Bandage;
         Vector3 m_HomePosition;
         Quaternion m_HomeRotation;
-        float m_LostSince = -1f;
+        float m_NextCheck, m_NoFloorSince = -1f;
 
         public static void AddToAll()
         {
+            var tutorial = FindAnyObjectByType<TutorialStation>();
             foreach (var grab in FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (grab.GetComponent<ItemRespawner>() != null) continue;
-                bool item = grab.GetComponent<Instrument>() != null || grab.GetComponent<TriageTag>() != null ||
-                            grab.GetComponentInChildren<ForcepsClamp>() != null || grab.GetComponent<BandageDressing>() != null;
+                bool item = grab.GetComponent<Instrument>() != null || grab.GetComponent<BPBulb>() != null ||
+                            grab.GetComponentInChildren<ForcepsClamp>() != null || grab.GetComponent<BandageDressing>() != null ||
+                            (tutorial != null && tutorial.practiceObject == grab);
                 if (item) grab.gameObject.AddComponent<ItemRespawner>();
             }
         }
@@ -45,60 +46,36 @@ namespace ERResponder.Comfort
             m_Bandage = GetComponent<BandageDressing>();
             m_HomePosition = transform.position;
             m_HomeRotation = transform.rotation;
+            if (m_Body != null) m_Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         void Update()
         {
-            if (m_Grab == null) return;
-            if (m_Grab.isSelected) m_WasSelected = true;
-            // A tool brought back to the user hovers until it is picked up and let go; then physics resume.
-            if (m_Floating && m_WasSelected && !m_Grab.isSelected)
-            {
-                m_Floating = false;
-                if (m_Body != null) { m_Body.isKinematic = false; m_Body.useGravity = true; }
-            }
-            if (m_Grab.isSelected || m_Floating || (m_Bandage != null && m_Bandage.isApplied)) { m_LostSince = -1f; m_FarSince = -1f; return; }
+            if (Time.time < m_NextCheck) return;
+            m_NextCheck = Time.time + k_CheckEvery;
+            if (m_Grab == null || m_Grab.isSelected || (m_Bandage != null && m_Bandage.isApplied)) { m_NoFloorSince = -1f; return; }
 
-            // Out of reach (fell into or behind something, or was thrown): come back after a few seconds.
-            var cam = Camera.main;
-            bool far = cam != null && (transform.position - cam.transform.position).sqrMagnitude > k_FarDistance * k_FarDistance
-                       && (transform.position - m_HomePosition).sqrMagnitude > 1f;
-            if (!far) m_FarSince = -1f;
-            else if (m_FarSince < 0f) m_FarSince = Time.time;
-            bool farLong = far && Time.time - m_FarSince >= k_FarDelay;
-
-            bool lost = transform.position.y < m_HomePosition.y - k_DropHeight;
-            if (!lost && !farLong) { m_LostSince = -1f; return; }
-            if (!farLong)
+            bool lost = transform.position.y < k_BelowFloor;
+            if (!lost)
             {
-                if (m_LostSince < 0f) { m_LostSince = Time.time; return; }
-                if (Time.time - m_LostSince < k_Delay) return;
+                if (StandingSpace.HasFloor(transform.position + Vector3.up * 0.1f, transform)) { m_NoFloorSince = -1f; return; }
+                if (m_NoFloorSince < 0f) m_NoFloorSince = Time.time;
+                lost = Time.time - m_NoFloorSince >= k_NoFloorSeconds;
             }
-            m_FarSince = -1f;
+            if (lost) ReturnHome();
+        }
 
-            // Bring it back in front of the user, at chest height, where it can be seen and grabbed.
-            Vector3 pos = m_HomePosition;
-            Quaternion rot = m_HomeRotation;
-            var head = Camera.main;
-            if (head != null)
-            {
-                Vector3 flat = head.transform.forward; flat.y = 0f;
-                flat = flat.sqrMagnitude < 0.01f ? Vector3.forward : flat.normalized;
-                pos = head.transform.position + flat * 0.5f + Vector3.down * 0.35f;
-                rot = Quaternion.LookRotation(flat, Vector3.up);
-                m_Floating = true;
-                m_WasSelected = false;
-            }
+        void ReturnHome()
+        {
+            m_NoFloorSince = -1f;
+            if (GetComponent<TriageTag>() != null) { Destroy(gameObject); return; }   // the rack has already made a new one
             if (m_Body != null)
             {
-                m_Body.linearVelocity = Vector3.zero;
-                m_Body.angularVelocity = Vector3.zero;
-                if (m_Floating) { m_Body.useGravity = false; m_Body.isKinematic = true; }
-                m_Body.position = pos;
-                m_Body.rotation = rot;
+                if (!m_Body.isKinematic) { m_Body.linearVelocity = Vector3.zero; m_Body.angularVelocity = Vector3.zero; }
+                m_Body.position = m_HomePosition;
+                m_Body.rotation = m_HomeRotation;
             }
-            transform.SetPositionAndRotation(pos, rot);
-            m_LostSince = -1f;
+            transform.SetPositionAndRotation(m_HomePosition, m_HomeRotation);
         }
     }
 }

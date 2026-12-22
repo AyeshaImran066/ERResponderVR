@@ -73,12 +73,12 @@ The XR Device Simulator panel appears in the bottom-left corner of the Game view
 | Move the left / right controller | Hold **Left Shift** (left) or **Space** (right) and move the mouse; **T** / **Y** toggle them on and off; **Tab** cycles headset → controllers |
 | Grip (pick up and hold) | **G**, with a controller selected |
 | Trigger (use the tool) | **Left mouse button**, with a controller selected |
-| Thumbstick (snap turn 45°) | With a controller selected, press **1** so **W A S D** drives the thumbstick instead of moving the controller |
+| Thumbstick (left moves, right turns) | With a controller selected, press **1** so **W A S D** drives the thumbstick instead of moving the controller |
 | Reset | **V** |
 
 The simulator panel shows the full key list. Click **?** on it to expand it.
 
-You start in the Triage Bay near the door, facing the practice block, with patient P1 in the bed beside it. The other beds and the instrument trolley are to your left, down the aisle. The door to the corridor and the Trauma Bay is on your right; teleport with a thumbstick forward.
+You start in the Triage Bay near the door, facing the practice block, with patient P1 in the bed beside it. The other beds and the instrument trolley are to your left, down the aisle. The door to the corridor and the Trauma Bay is on your right. The welcome screen is in front of you: read **How to play**, then press **START** (point at it with the right hand and pull the trigger). To move, push the left thumbstick forward, aim at the floor and let go.
 
 If your head goes into a wall, bed or patient, the view turns black with a "STEP BACK" message until you step back out.
 
@@ -88,9 +88,10 @@ If your head goes into a wall, bed or patient, the view turns black with a "STEP
 |---|---|
 | Grip | Pick up and hold |
 | Trigger | Operate the held tool |
-| Right thumbstick left/right | Snap turn in 45° steps |
-| Left thumbstick | Move |
-| Right thumbstick forward | Teleport |
+| Left thumbstick forward | Teleport: aim at the floor and let go. **MOVE** on the welcome screen changes it to a slow walk |
+| Right thumbstick left/right | Turn in 15° steps |
+| **A** or **X** (**J** on the keyboard) | Show or hide the current step |
+| **B** or **Y** (**H** on the keyboard) | Open or close the help: how to play, instruments, tag colours |
 | Left menu button (**M** in the simulator, **P** on the keyboard) | Pause menu: Resume, Restart, Quit. A pointer ray appears on the right hand while it is open; point and pull the trigger. |
 
 The controller models are replaced by virtual hands (`Assets/Prefabs/Rig/Left Virtual Hand`, `Right Virtual Hand`). The index finger follows the trigger, and the other fingers follow the grip.
@@ -191,7 +192,7 @@ Built by **Tools → ER Responder → Maheen → 7. Build Both Rooms**. Re-run i
 
 - **ER_TriageBay**: four beds, two against each side wall, with the head against the wall. Each bed has a `PatientAvatar` (root on the mattress at 0.8 m) with its own profile: front-left P1, front-right P2, back-left P3, back-right P4. A bedside box for each patient hangs on the wall above the bed head. The instrument trolley at the far end of the aisle holds the BP machine, triage tag rack, stethoscope, penlight and pulse oximeter.
 - **ER_Corridor**: a 1.6 m wide corridor from the Triage Bay door to the Trauma Bay door, with a blue guide line on the floor.
-- Floors have a `TeleportationArea`. Lights are baked point lights with light probes. They're baked by **Finish → 2. Bake Lighting**: the lightmaps are in `Assets/Scenes/ER_TriageBay/` and shared by all three rooms. Occlusion data is in `Assets/Scenes/ER_Persistent/`.
+- Floors have a `TeleportationArea`; at start-up `WholeFloorTeleport` extends it to the whole floor and moves the user to the nearest free spot. Lights are baked point lights with light probes. They're baked by **Finish → 2. Bake Lighting**: the lightmaps are in `Assets/Scenes/ER_TriageBay/` and shared by all three rooms. Occlusion data is in `Assets/Scenes/ER_Persistent/`.
 
 ## Walkable layout
 
@@ -203,4 +204,4 @@ All three rooms share world coordinates (metres). The values live in `MaheenLayo
 | Corridor (1.6 m wide) | −0.8 to 0.8 | 1.3 to 3.9 | open at both ends |
 | Trauma Bay (Sana, inner 4 × 4 m) | −2 to 2 | 4 to 8 | −Z wall, matches `TraumaBayLayout.RoomOrigin` (0, 0, 6) |
 
-The rig in `ER_Persistent` starts at the origin, which is in the Triage Bay aisle between the front beds. The rooms total about 5.4 × 11.4 m, so you reach the corridor and Trauma Bay with the teleport (right thumbstick forward) or the left-stick move.
+The rig in `ER_Persistent` starts at the origin, which is in the Triage Bay aisle between the front beds. The rooms total about 5.4 × 11.4 m, so you reach the corridor and Trauma Bay with the teleport (left thumbstick forward).

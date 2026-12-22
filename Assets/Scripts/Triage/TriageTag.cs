@@ -24,7 +24,7 @@ namespace ERResponder.Triage
 
         /// <summary>Shown for a wrong colour. Does not say which colour is right.</summary>
         public const string wrongTagMessage =
-            "This tag colour does not match the patient's readings.\nCheck the colour guide on your LEFT hand, take the tag off and try another one.";
+            "This tag colour does not match the patient's readings.\nTake the tag off: the colour rules show while you hold a tag. Then try another one.";
 
         XRGrabInteractable m_Grab;
         Instrument m_Instrument;

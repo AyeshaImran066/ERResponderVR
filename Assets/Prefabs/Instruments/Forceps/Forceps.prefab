@@ -325,7 +325,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ERResponder.TraumaBay.ForcepsClamp
   m_ClampPoint: {fileID: 781675766034532083}
-  m_PickupRadius: 0.015
+  m_PickupRadius: 0.022
   m_ClampAt: 0.6
   m_ReleaseAt: 0.35
   m_ClampedArmAngle: 1.5
