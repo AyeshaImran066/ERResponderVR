@@ -66,6 +66,7 @@ namespace ERResponder.TraumaBay
         [Tooltip("Same signature as SocketIndicator.onWrongInstrument, so a bedside box can show it.")]
         public SocketIndicator.MessageEvent onWrongStep = new SocketIndicator.MessageEvent();
 
+        const float k_MessageSeconds = 6f;
         static readonly int k_BaseColor = Shader.PropertyToID("_BaseColor");
 
         readonly List<CottonBall> m_InZone = new List<CottonBall>();     // everything in the trigger box
@@ -205,9 +206,11 @@ namespace ERResponder.TraumaBay
             if (m_Audio != null && m_WrongClip != null) m_Audio.PlayOneShot(m_WrongClip);
             InstrumentFeedback.DoubleBuzz(this, HandOf(cotton));
             string where = SocketIndicator.SiteName(m_Site);
-            onWrongStep.Invoke(cotton.isUsed
+            string message = cotton.isUsed
                 ? $"That cotton ball has been used. Take a fresh one and dip it in the pyodine before cleaning the {where}."
-                : $"Dip the cotton ball in the pyodine before cleaning the {where}.");
+                : $"Dip the cotton ball in the pyodine before cleaning the {where}.";
+            onWrongStep.Invoke(message);
+            StepPanelLink.Show(message, k_MessageSeconds);
         }
 
         static UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor HandOf(CottonBall cotton) =>
