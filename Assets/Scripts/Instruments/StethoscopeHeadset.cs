@@ -19,7 +19,8 @@ namespace ERResponder.Instruments
         [SerializeField] Vector3 m_RestOffset = new Vector3(-0.04f, 0.003f, -0.01f);
         [SerializeField, Range(1f, 30f)] float m_Follow = 12f;
 
-        const float k_PutOn = 1.0f, k_TakeOff = 1.2f;   // metres from the head to the chest piece
+        const float k_PutOn = 1.0f;   // metres from the head to the chest piece
+        public const float TakeOffDistance = 1.2f;
 
         Transform m_Head;
         bool m_Snap = true;
@@ -43,7 +44,7 @@ namespace ERResponder.Instruments
 
             // Taken off when the user steps away from the patient, so the tube never stretches across the room.
             float reach = m_Head != null ? Vector3.Distance(m_Head.position, m_ChestPiece.transform.position) : float.MaxValue;
-            isWorn = m_Head != null && (m_ChestPiece.isHeld || (m_ChestPiece.isInSocket && reach < (isWorn ? k_TakeOff : k_PutOn)));
+            isWorn = m_Head != null && (m_ChestPiece.isHeld || (m_ChestPiece.isInSocket && reach < (isWorn ? TakeOffDistance : k_PutOn)));
             Vector3 pos; Quaternion rot;
             if (isWorn)
             {
