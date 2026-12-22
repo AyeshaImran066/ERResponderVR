@@ -25,6 +25,8 @@ namespace ERResponder.Instruments
     {
         public enum Phase { Idle, Inflating, Deflating, Complete }
 
+        const float k_SocketAboveArm = 0.04f;   // the upper-arm socket sits this far above the middle of the arm
+
         [System.Serializable] public class FloatEvent : UnityEvent<float> { }
         [System.Serializable] public class ReadingEvent : UnityEvent<int, int> { }
         [System.Serializable] public class MessageEvent : UnityEvent<string> { }
@@ -48,7 +50,7 @@ namespace ERResponder.Instruments
         [Header("Pumping")]
         [SerializeField, Range(5f, 60f)] float m_MmHgPerPump = 22f;
         [Tooltip("How fast the cuff bleeds down while the needle is being read.")]
-        [SerializeField, Range(1f, 20f)] float m_BleedMmHgPerSecond = 5f;
+        [SerializeField, Range(1f, 20f)] float m_BleedMmHgPerSecond = 12f;
         [Tooltip("Seconds without a pump before the cuff is treated as deflating.")]
         [SerializeField, Range(0.2f, 3f)] float m_PumpIdleTime = 0.8f;
         [SerializeField, Range(0.3f, 1f)] float m_BulbSqueezeScale = 0.72f;
@@ -81,6 +83,9 @@ namespace ERResponder.Instruments
         Phase m_Phase = Phase.Idle;
         IBloodPressureSource m_Source;
 
+        /// <summary>What the user is told to pump past. High enough for every patient, so it gives nothing away.</summary>
+        public const int PumpTarget = 200;
+
         /// <summary>Current cuff pressure in mmHg.</summary>
         public float pressureMmHg => m_Pressure;
 
@@ -107,6 +112,22 @@ namespace ERResponder.Instruments
         {
             if (m_BulbVisual != null) m_BulbRestScale = m_BulbVisual.localScale;
             if (m_Audio == null) m_Audio = GetComponent<AudioSource>();
+            WrapRoundArm();
+            if (GetComponent<BPTubes>() == null) gameObject.AddComponent<BPTubes>();
+            if (GetComponent<CuffReadout>() == null) gameObject.AddComponent<CuffReadout>();
+        }
+
+        // The cuff is modelled open along its X axis, but the arm lies along the patient's Z axis, so it used to snap on
+        // sideways. This is the point and direction of the cuff that a socket lines up with; hands do not use it.
+        void WrapRoundArm()
+        {
+            var grab = m_Cuff != null ? m_Cuff.grabInteractable : null;
+            if (grab == null || grab.attachTransform != null) return;
+            var attach = new GameObject("Arm Attach").transform;
+            attach.SetParent(m_Cuff.transform, false);
+            attach.localPosition = new Vector3(0f, k_SocketAboveArm, 0f);
+            attach.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            grab.attachTransform = attach;
         }
 
         /// <summary>Point the cuff at a patient's vitals. Pass null to fall back to the inspector values.</summary>
@@ -183,8 +204,12 @@ namespace ERResponder.Instruments
             if (m_SystolicPassed && m_Pressure <= targetDiastolic)
                 CompleteReading();
             else if (!inflatedEnough && m_Pressure <= 0f)
-                onWrongStep.Invoke("Not pumped high enough. Inflate past " +
-                                   (targetSystolic + m_RequiredHeadroomMmHg) + " mmHg and try again.");
+            {
+                m_PeakPressure = 0f;
+                m_Phase = Phase.Idle;
+                onPressureChanged.Invoke(0f);
+                onWrongStep.Invoke($"Not pumped high enough. Squeeze the bulb past {PumpTarget} and try again.");
+            }
         }
 
         void CompleteReading()
