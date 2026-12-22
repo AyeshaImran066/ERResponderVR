@@ -117,6 +117,12 @@ namespace ERResponder.Session
             sessionStarted?.Invoke(m_Record);
         }
 
+        /// <summary>Counts the session time from now on. The start menu calls it when START is pressed.</summary>
+        public void StartClock()
+        {
+            if (isRecording) m_Record.RestartClock(Time.time);
+        }
+
         /// <summary>Ends the session now (normally done by procedure completion). Does nothing if it already ended.</summary>
         public void EndSession()
         {
