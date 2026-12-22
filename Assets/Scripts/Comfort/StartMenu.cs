@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ERResponder.Session;
 using ERResponder.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -15,7 +16,8 @@ namespace ERResponder.Comfort
     [DisallowMultipleComponent]
     public class StartMenu : MonoBehaviour
     {
-        const float W = 1400f, H = 960f, k_Distance = 1.7f;
+        const float W = 1400f, H = 960f, k_Distance = 1.7f, k_Scale = 0.00115f;
+        const float k_ComeAlong = 0.6f;   // metres the user may move before the menu follows
 
         static StartMenu s_Instance;
 
@@ -26,7 +28,8 @@ namespace ERResponder.Comfort
         PauseMenu m_Pause;
         Text m_StartLabel, m_MoveLabel;
         GameObject m_Skip;
-        bool m_Started;
+        bool m_Started, m_Welcomed;
+        Vector3 m_PlacedFor;
         float m_MovementClicked = -1f;
 
         public static bool isOpen => s_Instance != null && s_Instance.m_Canvas.enabled;
@@ -47,8 +50,12 @@ namespace ERResponder.Comfort
         {
             Ensure();
             s_Instance.m_Started = false;
+            s_Instance.m_Welcomed = true;
             s_Instance.Open("Welcome");
         }
+
+        /// <summary>Does what the START button does (for tests).</summary>
+        public static void Begin() { if (s_Instance != null && !s_Instance.m_Started) s_Instance.OnStart(); }
 
         public static void CloseMenu() { if (s_Instance != null) s_Instance.Close(); }
 
@@ -57,7 +64,7 @@ namespace ERResponder.Comfort
 
         void Awake()
         {
-            m_Canvas = PanelBuilder.Canvas(gameObject, new Vector2(W, H), 0.00115f, true);
+            m_Canvas = PanelBuilder.Canvas(gameObject, new Vector2(W, H), k_Scale, true);
             Build();
             SetVisible(false);
 
@@ -101,9 +108,8 @@ namespace ERResponder.Comfort
             var cam = Camera.main;
             if (cam == null) return;
             m_Canvas.worldCamera = cam;
-            Vector3 f = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
-            f = f.sqrMagnitude < 1e-4f ? Vector3.forward : f.normalized;
-            transform.SetPositionAndRotation(cam.transform.position + f * k_Distance + Vector3.down * 0.05f, Quaternion.LookRotation(f, Vector3.up));
+            m_PlacedFor = cam.transform.position;
+            PanelSpace.Place((RectTransform)transform, cam.transform, Vector3.one * k_Scale, k_Distance, 0.05f);
         }
 
         /// <summary>Called when the user has been moved (recentred), so the menu is in front of them again.</summary>
@@ -112,6 +118,8 @@ namespace ERResponder.Comfort
         void LateUpdate()
         {
             if (m_Pause == null) m_Pause = FindAnyObjectByType<PauseMenu>();
+            // Pausing closes this menu. Before START it has to come back, or the user is left without a way to begin.
+            if (!m_Canvas.enabled && m_Welcomed && !m_Started && (m_Pause == null || !m_Pause.isOpen)) Open("Welcome");
             if (!m_Canvas.enabled) return;
             if (m_Pause != null && m_Pause.isOpen) { SetVisible(false); return; }
             // The pause menu's pointer ray does the pointing here too.
@@ -120,7 +128,7 @@ namespace ERResponder.Comfort
             var cam = Camera.main;
             if (cam == null) return;
             Vector3 to = transform.position - cam.transform.position;
-            if (to.magnitude > 3f || Vector3.Angle(Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up)) > 75f) PlaceInFront();
+            if ((cam.transform.position - m_PlacedFor).magnitude > k_ComeAlong || Vector3.Angle(Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up)) > 75f) PlaceInFront();
         }
 
         // ---------------------------------------------------------------- content
@@ -196,7 +204,11 @@ namespace ERResponder.Comfort
 
         void OnStart()
         {
-            if (!m_Started) ComfortRig.Recentre();   // the headset is certainly being worn now
+            if (!m_Started)
+            {
+                ComfortRig.Recentre();   // the headset is certainly being worn now
+                if (SessionData.instance != null) SessionData.instance.StartClock();   // reading this page is not part of the session
+            }
             m_Started = true;
             Close();
             StepHud.ShowStep();
