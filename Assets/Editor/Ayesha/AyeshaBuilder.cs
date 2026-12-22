@@ -395,8 +395,9 @@ public static partial class AyeshaBuilder
             c.center = centre; c.radius = radius; c.height = length; c.direction = 2;
         }
         Box(new Vector3(0f, 0.1025f, 0.12f), new Vector3(0.38f, 0.205f, 0.62f));      // torso
-        Box(new Vector3(0f, 0.0675f, -0.56f), new Vector3(0.46f, 0.135f, 0.76f));     // legs under the sheet
-        Box(new Vector3(0f, 0.095f, -0.935f), new Vector3(0.26f, 0.19f, 0.08f));      // feet
+        Box(new Vector3(0f, 0.11f, -0.10f), new Vector3(0.34f, 0.22f, 0.24f));        // belly and hips under the blanket
+        Box(new Vector3(0f, 0.075f, -0.56f), new Vector3(0.36f, 0.15f, 0.72f));       // legs under the blanket
+        Box(new Vector3(0f, 0.11f, -0.925f), new Vector3(0.28f, 0.22f, 0.10f));       // feet
         Limb(new Vector3(0f, 0.097f, 0.49f), 0.046f, 0.16f);                          // neck
         var head = go.AddComponent<SphereCollider>();
         head.center = new Vector3(0f, 0.11f, 0.62f); head.radius = 0.095f;
@@ -473,6 +474,28 @@ public static partial class AyeshaBuilder
         if (cam != null && pause.menu != null) pause.menu.worldCamera = cam.GetComponent<Camera>();
         if (ray != null) ray.gameObject.SetActive(false);
         EditorUtility.SetDirty(pause);
+
+        // Black view while the head is in something solid, and hands that come back after a Restart.
+        if (cam != null)
+        {
+            var fade = cam.GetComponent<ERResponder.Rig.HeadFade>();
+            if (fade == null) fade = cam.gameObject.AddComponent<ERResponder.Rig.HeadFade>();
+            fade.fadeMaterial = HeadFadeMaterial();
+            EditorUtility.SetDirty(fade);
+        }
+        var modality = rig.GetComponentInChildren<UnityEngine.XR.Interaction.Toolkit.Inputs.XRInputModalityManager>(true);
+        if (modality != null && modality.GetComponent<ERResponder.Rig.ControllerRecovery>() == null)
+            modality.gameObject.AddComponent<ERResponder.Rig.ControllerRecovery>();
+    }
+
+    static Material HeadFadeMaterial()
+    {
+        string path = $"{FeedbackMatDir}/HeadFade.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m != null) return m;
+        m = new Material(Shader.Find("ERResponder/HeadFade"));
+        AssetDatabase.CreateAsset(m, path);
+        return m;
     }
 
     static GameObject MakeMenuRay(Transform rightController)
@@ -507,6 +530,7 @@ public static partial class AyeshaBuilder
         var systems = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Systems");
         if (rig == null || systems == null) { Debug.LogError("[AyeshaBuilder] ER_Persistent has no rig or Systems"); return; }
         AddSessionSystems(rig, systems.transform);
+        ERSceneBuilder.PlaceAtStart(rig);
         ERSceneBuilder.ConfigureRig(rig);   // snap turn and eye height, in place: keeps the bakes and SessionLogWriter
         EditorSceneManager.SaveScene(scene);
     }

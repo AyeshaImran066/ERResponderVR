@@ -3416,6 +3416,10 @@ PrefabInstance:
       propertyPath: m_Patient
       value: 
       objectReference: {fileID: 1666508166}
+    - target: {fileID: 3040307772175834528, guid: fbe50169081ba8648970ec7089da5fc5, type: 3}
+      propertyPath: m_HideUntilMeasured
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8328065994524843454, guid: fbe50169081ba8648970ec7089da5fc5, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

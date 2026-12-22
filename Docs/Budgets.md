@@ -25,7 +25,7 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | TriageTag_Red | Instrument | 420 | 2,000 | yes |
 | TriageTag_Yellow | Instrument | 420 | 2,000 | yes |
 | TriageTagRack | Instrument tray | 12 | 5,000 | yes |
-| PatientAvatar | Patient | 11,344 | 15,000 | yes |
+| PatientAvatar | Patient | 14,580 | 15,000 | yes |
 | Left Virtual Hand | Rig / hands | 2,702 | 15,000 | yes |
 | Right Virtual Hand | Rig / hands | 2,702 | 15,000 | yes |
 
@@ -34,9 +34,9 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | Scene | Mesh renderers | Triangles |
 |---|---:|---:|
 | ER_Persistent | 18 | 21,436 |
-| ER_TriageBay | 215 | 51,614 |
+| ER_TriageBay | 219 | 64,558 |
 | ER_Corridor | 13 | 348 |
-| ER_TraumaBay | 127 | 18,108 |
+| ER_TraumaBay | 128 | 21,344 |
 
 ## Textures (outside Assets/Samples)
 
@@ -52,10 +52,14 @@ small instruments < 2,000 triangles, beds and trolleys < 5,000, patients < 15,00
 | Scenes/ER_TriageBay/Lightmap-6_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/Lightmap-7_comp_light.exr | 128×128 | 2048 | true | baked lightmap |
 | Scenes/ER_TriageBay/ReflectionProbe-0.exr | 128×128 | 2048 | true | baked lightmap |
+| Textures/Ayesha/BlanketWeave.png | 256×256 | 256 | true | yes |
 | Textures/Ayesha/ClinicalWasteLabel.png | 256×256 | 512 | true | yes |
 | Textures/Ayesha/GauzeWeave.png | 64×64 | 64 | true | yes |
 | Textures/Ayesha/GownPrint.png | 64×64 | 64 | true | yes |
 | Textures/Ayesha/KeepClearHatch.png | 128×128 | 128 | true | yes |
+| Textures/Ayesha/PatientHair.png | 256×256 | 256 | true | yes |
+| Textures/Ayesha/PatientSkin.png | 1024×1024 | 1024 | true | yes |
+| Textures/Ayesha/PatientSkin_Normal.png | 1024×1024 | 1024 | true | yes |
 | Textures/Ayesha/TriageTag_Black.png | 256×512 | 512 | true | yes |
 | Textures/Ayesha/TriageTag_Green.png | 256×512 | 512 | true | yes |
 | Textures/Ayesha/TriageTag_Red.png | 256×512 | 512 | true | yes |

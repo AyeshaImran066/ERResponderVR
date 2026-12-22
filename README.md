@@ -78,7 +78,9 @@ The XR Device Simulator panel appears in the bottom-left corner of the Game view
 
 The simulator panel shows the full key list. Click **?** on it to expand it.
 
-You start in the Triage Bay aisle, between the front beds. The instrument trolley is at the far end of the aisle. The door to the corridor and the Trauma Bay is behind you; teleport with the right thumbstick forward.
+You start in the Triage Bay near the door, facing the practice block, with patient P1 in the bed beside it. The other beds and the instrument trolley are to your left, down the aisle. The door to the corridor and the Trauma Bay is on your right; teleport with a thumbstick forward.
+
+If your head goes into a wall, bed or patient, the view turns black with a "STEP BACK" message until you step back out.
 
 ### Controls (headset and simulator)
 
@@ -100,10 +102,12 @@ Try them in `Assets/Scenes/Test/Test_Ayesha.unity`: two patients on beds, a trol
 | Piece | Where | How it works |
 |---|---|---|
 | Patient vitals | `Assets/Data/Patients/Patient_P1..P4` (ScriptableObjects) | SpO₂, pulse, BP, pupil state, heart/lung clips and notes, and the correct triage colour. Put `PatientVitals` on a patient root and pick a profile. |
-| Patient avatar | `Assets/Prefabs/Patients/PatientAvatar.prefab` | Placeholder patient lying on its back. Root goes on the mattress surface, head toward +Z. Has eyes, and fingertip, upper-arm, chest and wrist sockets. |
+| Patient avatar | `Assets/Prefabs/Patients/PatientAvatar.prefab` | A person lying on their back in a hospital gown under a blanket: face, hair and hands included, a different look per patient (`PatientAppearance`). Made by `Tools/Blender/Ayesha/patient_model.py` from CC0 bodies by Dan Ulrich (Blender Studio Human Base Meshes); see the README there. Root goes on the mattress surface, head toward +Z. Has eyes, and fingertip, upper-arm, chest and wrist sockets. |
 | Penlight | `Assets/Prefabs/Instruments/Penlight/` | Grip to hold, trigger to switch the beam on and off. Shine it into the eyes from above. |
 | Pupil reaction | `PatientEyes` on the avatar | Reactive pupils shrink under the light and relax after. Patients set to *FixedDilated* stay wide. |
-| Triage tags | `Assets/Prefabs/Instruments/TriageTags/` | Take a red/yellow/green/black tag from the rack and let go of it on the patient's **left wrist**. The rack refills itself. |
+| Triage tags | `Assets/Prefabs/Instruments/TriageTags/` | Take a red/yellow/green/black tag from the rack and let go of it on the patient's **left wrist**. The rack refills itself. A wrong colour gets a red outline, a buzz and a message; take the tag off and try another one. |
+| Bedside monitors | `Assets/Prefabs/Environment/PatientMonitor.prefab` | Pulse, SpO₂ and BP read `--` until they have been measured on that patient (oximeter: SpO₂ and pulse; stethoscope: pulse; cuff: BP). Breathing always shows. The P5 monitor shows everything (*Hide Until Measured* is off), because the Trauma Bay has no instruments. |
+| Head fade, hands | `HeadFade` on the Main Camera and `ControllerRecovery` on the XR rig, in `ER_Persistent` | Black view while the head is inside something solid; hands that stayed off after *Pause > Restart* are switched back on. |
 | Feedback service | `FeedbackService` (in ER_Persistent) | `FeedbackService.CorrectStep(...)`, `WrongStep(...)` and `ShowValid(...)` give the click and pulse, the double buzz with a red outline, and the green outline. Sockets show green and red outlines automatically. |
 | Pause menu | `PauseMenu` (in ER_Persistent) | See the controls above. |
 
@@ -179,6 +183,7 @@ Large files (`.png .jpg .psd .exr .hdr .fbx .blend .wav .mp3 .ogg` and others) g
 - `PersistentSceneSmokeTest`: `ER_Persistent` loads the three rooms, has the rig and both virtual hands, and logs no errors.
 - `AyeshaFeaturesTest`: runs 36 checks in `Test_Ayesha`. They cover vitals reaching the instruments, the penlight and pupils, triage tags and rack refill, the outlines, and the pause menu.
 - `FullFlowPlayModeTest`: plays a whole session in `ER_Persistent` in about 20 s, with no headset. It covers penlight and pupils on P1/P2, tags on all four patients, the oximeter and stethoscope on P3, and BP on P4. It then walks through the corridor and does the Trauma Bay procedure (gloves, clamp, soak, clean, dispose, dress). Last, it checks the session record and the ending screen. Run it after every merge.
+- `ReviewFixesPlayModeTest`: in `ER_Persistent`, checks the start position, the patient model (sockets and triangle budget), wrong-tag feedback and retry, the monitors that hide unmeasured values, the black view inside solid things, and the hands after *Pause > Restart*.
 
 ## Triage Bay and corridor (Maheen)
 
