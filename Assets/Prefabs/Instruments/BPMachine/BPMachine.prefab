@@ -1508,7 +1508,7 @@ MonoBehaviour:
   m_NeedleSweepAngle: -320
   m_NeedleSmoothing: 14
   m_MmHgPerPump: 22
-  m_BleedMmHgPerSecond: 5
+  m_BleedMmHgPerSecond: 12
   m_PumpIdleTime: 0.8
   m_BulbSqueezeScale: 0.72
   m_BulbRecoverSpeed: 7
