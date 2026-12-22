@@ -1,5 +1,5 @@
-// Visual upgrade of Ayesha's models: patients (face, hair, hands with fingers, hospital gown, sheet),
-// the penlight and the triage tags. All meshes and textures are generated here.
+// Visual upgrade of Ayesha's models: patients (the human model from
+// Tools/Blender/Ayesha), the penlight and the triage tags (meshes and textures generated here).
 //
 // The prefabs are changed IN PLACE (PrefabUtility.LoadPrefabContents): the root, the sockets, the eye
 // roots and pupils, the torso, the penlight lens and tip all keep their identity, so every room that
@@ -23,6 +23,13 @@ public static partial class AyeshaBuilder
     const string ModelDir = "Assets/Models/Ayesha";
     const string TexDir = "Assets/Textures/Ayesha";
 
+    [MenuItem("Tools/ER Responder/Ayesha/9. Patient Model")]
+    public static void PatientModelOnly()
+    {
+        UpgradePatient();
+        AssetDatabase.SaveAssets();
+    }
+
     [MenuItem("Tools/ER Responder/Ayesha/8. Visual Upgrade")]
     public static void VisualUpgrade()
     {
@@ -37,20 +44,34 @@ public static partial class AyeshaBuilder
 
     // ================================================================== patient
 
+    const string PatientModel = ModelDir + "/Patient.fbx";
+
+    /// <summary>
+    /// The human patient model: made in Blender by Tools/Blender/Ayesha/patient_model.py (see the README there for
+    /// the source and licence), in the prefab's own space, so every part sits at the origin of "Body".
+    /// </summary>
     static void UpgradePatient()
     {
-        var meshes = new List<Mesh>();
-        Mesh M(Mesh m) { meshes.Add(m); return m; }
+        ImportPatientModel();
+        var parts = AssetDatabase.LoadAllAssetsAtPath(PatientModel).OfType<Mesh>().ToDictionary(m => m.name);
+        if (parts.Count == 0) { Debug.LogError($"[VisualUpgrade] {PatientModel} is missing; run patient_model.py first"); return; }
 
-        var skin = Mat("PatientSkin", Color.white, 0.35f);
-        var lips = Mat("PatientLips", Color.white, 0.45f);
-        var hair = Mat("PatientHair", Color.white, 0.25f);
-        var gown = Mat("PatientGown", Color.white, 0.15f);
+        var skin = Mat("PatientSkin", Color.white, 0.38f);
+        skin.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/PatientSkin.png"));
+        skin.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/PatientSkin_Normal.png"));
+        skin.EnableKeyword("_NORMALMAP");
+        var hair = Mat("PatientHair", Color.white, 0.32f);
+        hair.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/PatientHair.png"));
+        hair.SetFloat("_Cull", (float)CullMode.Off);      // thin locks and hair edges are seen from both sides
+        var gown = Mat("PatientGown", Color.white, 0.12f);
         gown.SetTexture("_BaseMap", GownPrint());
         gown.SetTextureScale("_BaseMap", new Vector2(3, 3));
-                var sheet = Mat("PatientSheet", new Color(0.93f, 0.94f, 0.95f), 0.08f);
-        var white = Mat("EyeWhite", new Color(0.96f, 0.95f, 0.93f), 0.8f);
+        gown.SetFloat("_Cull", (float)CullMode.Off);      // the inside of the sleeves and neckline
+        var sheet = Mat("PatientSheet", new Color(0.93f, 0.94f, 0.95f), 0.08f);
+        sheet.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/BlanketWeave.png"));
+        var white = Mat("EyeWhite", new Color(0.88f, 0.86f, 0.84f), 0.8f);
         var iris = Mat("EyeIris", Color.white, 0.7f);
+        foreach (var m in new[] { skin, hair, gown, sheet, white, iris }) EditorUtility.SetDirty(m);
 
         var root = PrefabUtility.LoadPrefabContents(PatientPrefab);
         try
@@ -59,122 +80,85 @@ public static partial class AyeshaBuilder
             var torso = body.Find("Torso");
             foreach (Transform c in body.Cast<Transform>().ToArray()) if (c != torso) Object.DestroyImmediate(c.gameObject);
 
-            var skinR = new List<Renderer>(); var lipR = new List<Renderer>(); var hairR = new List<Renderer>();
-            var gownR = new List<Renderer>(); var longHairR = new List<Renderer>(); var beardR = new List<Renderer>();
-            Renderer Part(string name, Mesh mesh, Material mat, List<Renderer> group = null)
+            Renderer Part(string name, string mesh, Material mat)
             {
                 var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(body, false);
-                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                go.GetComponent<MeshFilter>().sharedMesh = parts[mesh];
                 var r = go.GetComponent<MeshRenderer>();
                 r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
-                group?.Add(r);
                 return r;
             }
 
-            // Torso in a hospital gown (the Torso object itself is kept: breathing scales it).
-            torso.localPosition = new Vector3(0, 0.11f, 0.12f);
+            // The gown is the Torso object itself, which is kept: breathing raises it from the mattress up.
+            torso.localPosition = Vector3.zero;
             torso.localRotation = Quaternion.identity;
             torso.localScale = Vector3.one;
-            torso.GetComponent<MeshFilter>().sharedMesh = M(AyeshaMeshGen.RoundedBox("Torso", new Vector3(0.38f, 0.19f, 0.62f), 0.07f, 5, new Vector2(1, 1.6f)));
-            var torsoR = torso.GetComponent<MeshRenderer>(); torsoR.sharedMaterial = gown; gownR.Add(torsoR);
-            foreach (float s in new[] { 1f, -1f })
-            {
-                string side = s > 0 ? "Right" : "Left";
-                Part($"{side} Shoulder", M(AyeshaMeshGen.Ellipsoid($"{side}Shoulder", new Vector3(0.19f * s, 0.105f, 0.38f), new Vector3(0.06f, 0.075f, 0.065f))), gown, gownR);
-                Part($"{side} Sleeve", M(AyeshaMeshGen.Capsule($"{side}Sleeve", new Vector3(0.245f * s, 0.095f, 0.39f), new Vector3(0.25f * s, 0.09f, 0.27f), 0.047f, 0.045f)), gown, gownR);
+            torso.GetComponent<MeshFilter>().sharedMesh = parts["Gown"];
+            var gownR = torso.GetComponent<MeshRenderer>(); gownR.sharedMaterial = gown;
 
-                // Arm at the side, palm down, thumb toward the body.
-                Part($"{side} Upper Arm", M(AyeshaMeshGen.Capsule($"{side}UpperArm", new Vector3(0.25f * s, 0.09f, 0.33f), new Vector3(0.25f * s, 0.082f, 0.12f), 0.039f, 0.036f)), skin, skinR);
-                Part($"{side} Forearm", M(AyeshaMeshGen.Capsule($"{side}Forearm", new Vector3(0.25f * s, 0.08f, 0.12f), new Vector3(0.25f * s, 0.077f, -0.135f), 0.040f, 0.032f)), skin, skinR);
-                Part($"{side} Palm", M(AyeshaMeshGen.Ellipsoid($"{side}Palm", new Vector3(0.25f * s, 0.066f, -0.19f), new Vector3(0.041f, 0.017f, 0.05f))), skin, skinR);
-                float[] fx = { -0.022f, -0.006f, 0.010f, 0.025f };        // index (by the body) to little
-                float[] tip = { -0.305f, -0.312f, -0.305f, -0.288f };
-                string[] fn = { "Index", "Middle", "Ring", "Little" };
-                for (int f = 0; f < 4; f++)
-                {
-                    float x = (0.25f + fx[f]) * s;
-                    Part($"{side} {fn[f]} Finger", M(AyeshaMeshGen.Capsule($"{side}{fn[f]}", new Vector3(x, 0.066f, -0.228f), new Vector3(x, 0.062f, tip[f]), 0.0088f, 0.0072f, 8, 2)), skin, skinR);
-                }
-                Part($"{side} Thumb", M(AyeshaMeshGen.Capsule($"{side}Thumb", new Vector3((0.25f - 0.03f) * s, 0.068f, -0.165f), new Vector3((0.25f - 0.052f) * s, 0.066f, -0.215f), 0.0105f, 0.0085f, 8, 2)), skin, skinR);
+            Renderer headM = Part("Head (man)", "Head_M", skin), headF = Part("Head (woman)", "Head_F", skin);
+            Renderer hairM = Part("Hair (man)", "Hair_M", hair), hairF = Part("Hair (woman)", "Hair_F", hair);
+            Renderer longHair = Part("Long Hair", "LongHair", hair), beard = Part("Beard", "Beard", hair);
+            Renderer arms = Part("Arms", "Arms", skin);
+            Part("Blanket", "Blanket", sheet);
 
-                // Legs and feet under the sheet.
-                Part($"{side} Leg", M(AyeshaMeshGen.Capsule($"{side}Leg", new Vector3(0.09f * s, 0.07f, -0.22f), new Vector3(0.085f * s, 0.068f, -0.90f), 0.066f, 0.046f)), sheet);
-                Part($"{side} Foot", M(AyeshaMeshGen.Ellipsoid($"{side}Foot", new Vector3(0.085f * s, 0.12f, -0.935f), new Vector3(0.045f, 0.07f, 0.04f))), sheet);
-
-                // Face details.
-                Part($"{side} Ear", M(AyeshaMeshGen.Ellipsoid($"{side}Ear", new Vector3(0.087f * s, 0.11f, 0.618f), new Vector3(0.011f, 0.028f, 0.02f), 10, 6)), skin, skinR);
-                hairR.Add(Part($"{side} Eyebrow", M(AyeshaMeshGen.Capsule($"{side}Eyebrow", new Vector3(0.017f * s, 0.202f, 0.661f), new Vector3(0.052f * s, 0.193f, 0.664f), 0.0042f, 0.0032f, 6, 2)), hair));
-            }
-            Part("Sheet", M(AyeshaMeshGen.RoundedBox("Sheet", new Vector3(0.46f, 0.13f, 0.76f), 0.055f, 5)), sheet).transform.localPosition = new Vector3(0, 0.07f, -0.56f);
-            Part("Sheet Fold", M(AyeshaMeshGen.Capsule("SheetFold", new Vector3(-0.22f, 0.105f, -0.17f), new Vector3(0.22f, 0.105f, -0.17f), 0.022f, 0.022f)), sheet);
-
-            Part("Neck", M(AyeshaMeshGen.Capsule("Neck", new Vector3(0, 0.095f, 0.45f), new Vector3(0, 0.1f, 0.56f), 0.047f, 0.045f)), skin, skinR);
-            Part("Head", M(AyeshaMeshGen.Ellipsoid("Head", new Vector3(0, 0.11f, 0.62f), new Vector3(0.085f, 0.095f, 0.105f), 20, 14)), skin, skinR);
-            Part("Jaw", M(AyeshaMeshGen.Ellipsoid("Jaw", new Vector3(0, 0.098f, 0.552f), new Vector3(0.058f, 0.072f, 0.044f))), skin, skinR);
-            Part("Nose", M(AyeshaMeshGen.Capsule("Nose", new Vector3(0, 0.198f, 0.628f), new Vector3(0, 0.214f, 0.597f), 0.0075f, 0.0105f, 8, 3)), skin, skinR);
-            Part("Nostrils", M(AyeshaMeshGen.Ellipsoid("Nostrils", new Vector3(0, 0.207f, 0.589f), new Vector3(0.016f, 0.009f, 0.009f), 10, 6)), skin, skinR);
-            lipR.Add(Part("Upper Lip", M(AyeshaMeshGen.Ellipsoid("UpperLip", new Vector3(0, 0.191f, 0.565f), new Vector3(0.019f, 0.005f, 0.006f), 10, 6)), lips));
-            lipR.Add(Part("Lower Lip", M(AyeshaMeshGen.Ellipsoid("LowerLip", new Vector3(0, 0.188f, 0.556f), new Vector3(0.017f, 0.006f, 0.007f), 10, 6)), lips));
-
-            // Hair: cap over the back and crown (below the face), fringe at the hairline.
-            hairR.Add(Part("Hair", M(AyeshaMeshGen.Ellipsoid("Hair", new Vector3(0, 0.086f, 0.645f), new Vector3(0.09f, 0.09f, 0.104f), 18, 12)), hair));
-            hairR.Add(Part("Fringe", M(AyeshaMeshGen.Ellipsoid("Fringe", new Vector3(0, 0.148f, 0.698f), new Vector3(0.072f, 0.034f, 0.04f))), hair));
-            longHairR.Add(Part("Long Hair", M(AyeshaMeshGen.Ellipsoid("LongHair", new Vector3(0, 0.035f, 0.73f), new Vector3(0.125f, 0.03f, 0.135f))), hair));
-            beardR.Add(Part("Beard", M(AyeshaMeshGen.Ellipsoid("Beard", new Vector3(0, 0.1f, 0.552f), new Vector3(0.064f, 0.079f, 0.05f))), hair));
-
-            // Eyes: keep the eye roots and pupils (PatientEyes uses them); lower-poly eyeballs, tinted irises.
+            // Eyes: keep the eye roots and pupils (PatientEyes uses them); tinted irises.
             var irisR = new List<Renderer>();
-            var eyeMesh = M(AyeshaMeshGen.Ellipsoid("Eyeball", Vector3.zero, Vector3.one * 0.5f, 14, 10));
+            var eyeMesh = AyeshaMeshGen.Ellipsoid("Ball", Vector3.zero, Vector3.one * 0.5f, 14, 10);
             foreach (var e in root.transform.Find("Eyes").GetComponentsInChildren<Transform>(true))
             {
                 if (e.name == "Eyeball") { e.GetComponent<MeshFilter>().sharedMesh = eyeMesh; e.GetComponent<MeshRenderer>().sharedMaterial = white; }
                 if (e.name == "Iris") { var r = e.GetComponent<MeshRenderer>(); r.sharedMaterial = iris; irisR.Add(r); }
             }
 
-            // Merge the parts by material so each patient is a handful of draw calls, not ~45.
-            // The torso stays separate (breathing scales it); long hair and beard stay separate (toggled per patient).
-            Renderer Merge(string name, List<Renderer> parts, Material mat)
-            {
-                var keep = parts.Where(r => r != null && r.transform != torso).ToList();
-                if (keep.Count < 2) return keep.FirstOrDefault();
-                var ci = keep.Select(r => new CombineInstance
-                {
-                    mesh = r.GetComponent<MeshFilter>().sharedMesh,
-                    transform = body.worldToLocalMatrix * r.transform.localToWorldMatrix,
-                }).ToArray();
-                var combined = new Mesh { name = name };
-                combined.CombineMeshes(ci, true, true);
-                combined.RecalculateBounds();
-                foreach (var r in keep) { meshes.Remove(r.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(r.gameObject); }
-                meshes.Add(combined);
-                var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-                go.transform.SetParent(body, false);
-                go.GetComponent<MeshFilter>().sharedMesh = combined;
-                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
-                return mr;
-            }
-            var sheetParts = body.GetComponentsInChildren<MeshRenderer>().Where(r => r.sharedMaterial == sheet).Cast<Renderer>().ToList();
-            Merge("Sheet And Legs", sheetParts, sheet);
-            skinR = new List<Renderer> { Merge("Skin", skinR, skin) };
-            hairR = new List<Renderer> { Merge("Hair", hairR, hair) };
-            lipR = new List<Renderer> { Merge("Lips", lipR, lips) };
-            var gownParts = gownR.Where(r => r.transform != torso).ToList();
-            gownR = new List<Renderer> { torsoR, Merge("Gown Sleeves", gownParts, gown) };
+            // The socket markers were Unity's own spheres: 768 triangles each for a 2 cm ball.
+            foreach (var marker in root.GetComponentsInChildren<ERResponder.Instruments.SocketIndicator>(true))
+                if (marker.marker != null) marker.marker.GetComponent<MeshFilter>().sharedMesh = eyeMesh;
 
             var look = root.GetComponent<PatientAppearance>();
             if (look == null) look = root.AddComponent<PatientAppearance>();
             look.patient = root.GetComponent<PatientVitals>();
-            look.SetRenderers(skinR.ToArray(), lipR.ToArray(), hairR.ToArray(), gownR.ToArray(), irisR.ToArray(),
-                              longHairR.ToArray(), beardR.ToArray());
+            look.SetRenderers(new[] { headM, headF, arms }, new Renderer[0], new[] { hairM, hairF }, new Renderer[] { gownR },
+                              irisR.ToArray(), new[] { longHair }, new[] { beard });
+            look.SetHeads(new[] { headM, hairM }, new[] { headF, hairF });
 
             BuildBodyColliders(root);
 
-            SaveMeshes($"{ModelDir}/PatientMeshes.asset", meshes);
+            SaveMeshes($"{ModelDir}/PatientMeshes.asset", new List<Mesh> { eyeMesh });
             PrefabUtility.SaveAsPrefabAsset(root, PatientPrefab);
             Debug.Log($"[VisualUpgrade] Patient: {Triangles(root):N0} triangles");
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    static void ImportPatientModel()
+    {
+        AssetDatabase.Refresh();
+        if (AssetImporter.GetAtPath(PatientModel) is ModelImporter model)
+        {
+            model.materialImportMode = ModelImporterMaterialImportMode.None;
+            model.animationType = ModelImporterAnimationType.None;
+            model.importAnimation = false;
+            model.importCameras = model.importLights = model.importBlendShapes = false;
+            model.importNormals = ModelImporterNormals.Import;
+            model.importTangents = ModelImporterTangents.CalculateMikk;
+            model.isReadable = false;
+            model.SaveAndReimport();
+        }
+        void Texture(string name, bool normal, int size, bool clamp)
+        {
+            if (!(AssetImporter.GetAtPath($"{TexDir}/{name}.png") is TextureImporter t)) return;
+            t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            t.maxTextureSize = size;
+            t.mipmapEnabled = true;
+            t.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.SaveAndReimport();
+        }
+        Texture("PatientSkin", false, 1024, true);
+        Texture("PatientSkin_Normal", true, 1024, true);
+        Texture("PatientHair", false, 256, false);
+        Texture("BlanketWeave", false, 256, false);
     }
 
     static Texture2D GownPrint()

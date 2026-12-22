@@ -264,7 +264,8 @@ public static partial class AyeshaBuilder
         Shape(PrimitiveType.Cube, "Bedside Table", table, new Vector3(0, 0.36f, 0), new Vector3(0.42f, 0.72f, 0.42f), wood, solid: true);
         Shape(PrimitiveType.Cube, "Table Top", table, new Vector3(0, 0.735f, 0), new Vector3(0.46f, 0.03f, 0.46f), wood, solid: true);
         SetRoomStatic(table.gameObject);
-        AddMonitor(table, new Vector3(0, 0.75f, 0), avatar.GetComponent<PatientVitals>(), room.TransformPoint(new Vector3(0.75f, 1.5f, 0.55f)));
+        AddMonitor(table, new Vector3(0, 0.75f, 0), avatar.GetComponent<PatientVitals>(), room.TransformPoint(new Vector3(0.75f, 1.5f, 0.55f)),
+                   hideUntilMeasured: false);   // no instruments in this room; the patient was measured in triage
 
         TraumaBayDetails(extras);
         Save(scene);
@@ -302,7 +303,7 @@ public static partial class AyeshaBuilder
         EditorSceneManager.SaveScene(scene);
     }
 
-    static void AddMonitor(Transform parent, Vector3 localPos, PatientVitals patient, Vector3 lookFrom)
+    static void AddMonitor(Transform parent, Vector3 localPos, PatientVitals patient, Vector3 lookFrom, bool hideUntilMeasured = true)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MonitorPrefab);
         var m = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
@@ -314,6 +315,7 @@ public static partial class AyeshaBuilder
         if (toViewer.sqrMagnitude > 1e-4f) m.transform.rotation = Quaternion.LookRotation(toViewer.normalized, Vector3.up);
         var mon = m.GetComponent<PatientMonitor>();
         mon.patient = patient;
+        mon.hideUntilMeasured = hideUntilMeasured;
         EditorUtility.SetDirty(mon);
         PrefabUtility.RecordPrefabInstancePropertyModifications(mon);
     }

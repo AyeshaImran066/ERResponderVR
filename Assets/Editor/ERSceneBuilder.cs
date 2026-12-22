@@ -144,6 +144,7 @@ public static class ERSceneBuilder
         loader.transform.SetParent(systems.transform);
 
         var rig = CreateRigAndSimulator(leftHand, rightHand);
+        PlaceAtStart(rig);
         // DevSandbox was only for testing before the Triage Bay existed; the rooms provide the floor now.
 
         // Week 2-3 systems (feedback service, pause menu), if they have been built.
@@ -184,6 +185,16 @@ public static class ERSceneBuilder
         var hand = (GameObject)PrefabUtility.InstantiatePrefab(handPrefab, controller);
         hand.transform.localPosition = Vector3.zero;
         hand.transform.localRotation = Quaternion.identity;
+    }
+
+    /// <summary>
+    /// Where the user starts in the Triage Bay: by the door, with the practice block straight ahead (a little to
+    /// the right) and patient P1 in the bed beside it.
+    /// </summary>
+    internal static void PlaceAtStart(GameObject rig)
+    {
+        rig.transform.SetPositionAndRotation(new Vector3(0.45f, 0f, 0.55f), Quaternion.Euler(0f, -100f, 0f));
+        PrefabUtility.RecordPrefabInstancePropertyModifications(rig.transform);
     }
 
     /// <summary>Comfort settings of the rig. Also applied in place to the saved ER_Persistent (Ayesha > 6).</summary>
