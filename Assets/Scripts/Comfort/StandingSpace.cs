@@ -60,7 +60,8 @@ namespace ERResponder.Comfort
             return false;
         }
 
-        static bool IsSolid(Collider c, Transform rig)
+        /// <summary>True for walls, furniture, curtains and patients; false for the user and for things that can be picked up.</summary>
+        public static bool IsSolid(Collider c, Transform rig)
         {
             if (c == null || (rig != null && c.transform.IsChildOf(rig))) return false;
             var rb = c.attachedRigidbody;
