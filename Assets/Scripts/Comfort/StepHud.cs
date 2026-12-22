@@ -19,6 +19,7 @@ namespace ERResponder.Comfort
         const float k_Scale = 0.00085f, k_Width = 1050f, k_Margin = 28f;
         const float k_Distance = 1.3f;
         const float k_StepSeconds = 20f;
+        const float k_PracticeSeconds = 8f;   // the practice stand has its own panel, which this one would cover
 
         static StepHud s_Instance;
 
@@ -62,9 +63,11 @@ namespace ERResponder.Comfort
         public static void ShowStep()
         {
             Ensure();
-            s_Instance.m_ShowUntil = Time.unscaledTime + k_StepSeconds;
+            s_Instance.m_ShowUntil = Time.unscaledTime + s_Instance.StepSeconds();
             s_Instance.m_NextPoll = 0f;
         }
+
+        float StepSeconds() => SessionGuide.Current(m_Tutorial) == SessionGuide.Step.Practice ? k_PracticeSeconds : k_StepSeconds;
 
         /// <summary>Forgets everything, for a new session.</summary>
         public static void ResetForNewSession()
@@ -109,7 +112,7 @@ namespace ERResponder.Comfort
                 if (m_Tutorial == null) m_Tutorial = FindAnyObjectByType<TutorialStation>();
                 SessionGuide.Compose(m_Tutorial, out m_StepTitle, out m_StepBody);
                 string key = m_StepTitle + m_StepBody;
-                if (key != m_LastStep) { m_LastStep = key; m_ShowUntil = now + k_StepSeconds; }
+                if (key != m_LastStep) { m_LastStep = key; m_ShowUntil = now + StepSeconds(); }
                 m_TagInHand = FindObjectsByType<TriageTag>(FindObjectsSortMode.None)
                     .Any(t => t.TryGetComponent<ERResponder.Instruments.Instrument>(out var i) && i.isHeld);
             }
