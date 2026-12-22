@@ -90,6 +90,20 @@ namespace ERResponder.TraumaBay
         /// <summary>The applied dressing, or null.</summary>
         public BandageDressing appliedDressing => m_Applied;
 
+        /// <summary>True while the user is holding a bandage over the wound.</summary>
+        public bool isBandageInHandNearby
+        {
+            get
+            {
+                foreach (var item in socket.interactablesHovered)
+                {
+                    var bandage = BandageOf(item?.transform);
+                    if (bandage != null && bandage.isHeldByHand) return true;
+                }
+                return false;
+            }
+        }
+
         /// <summary>True while a bandage may snap: the wound is clean and nothing is on it yet.</summary>
         public bool isReady => m_Wound != null && m_Wound.isCleaned && !isApplied;
 
